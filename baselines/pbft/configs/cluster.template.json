@@ -1,0 +1,43 @@
+{
+  "cluster_name": "pbft-n4",
+  "n": 4,
+  "f": 1,
+  "checkpoint_interval": 100,
+  "watermark_window": 400,
+  "view_change_timeout_ms": 5000,
+  "request_timeout_ms": 15000,
+  "replicas": [
+    {
+      "id": 0,
+      "name": "pbft-node0",
+      "host": "127.0.0.1",
+      "p2p_port": 11000,
+      "client_port": 12000,
+      "http_port": 13000
+    },
+    {
+      "id": 1,
+      "name": "pbft-node1",
+      "host": "127.0.0.1",
+      "p2p_port": 11001,
+      "client_port": 12001,
+      "http_port": 13001
+    },
+    {
+      "id": 2,
+      "name": "pbft-node2",
+      "host": "127.0.0.1",
+      "p2p_port": 11002,
+      "client_port": 12002,
+      "http_port": 13002
+    },
+    {
+      "id": 3,
+      "name": "pbft-node3",
+      "host": "127.0.0.1",
+      "p2p_port": 11003,
+      "client_port": 12003,
+      "http_port": 13003
+    }
+  ]
+}

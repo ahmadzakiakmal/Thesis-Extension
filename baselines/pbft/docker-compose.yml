@@ -1,0 +1,121 @@
+services:
+  pbft-node0:
+    image: pbft-baseline:latest
+    container_name: pbft-node0
+    environment:
+      PBFT_NODE_ID: "0"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node0"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11000:11000"
+      - "12000:12000"
+      - "13000:13000"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-0:/app/data/node0
+    command:
+      - "--id=0"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node0"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node1:
+    image: pbft-baseline:latest
+    container_name: pbft-node1
+    environment:
+      PBFT_NODE_ID: "1"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node1"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11001:11001"
+      - "12001:12001"
+      - "13001:13001"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-1:/app/data/node1
+    command:
+      - "--id=1"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node1"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node2:
+    image: pbft-baseline:latest
+    container_name: pbft-node2
+    environment:
+      PBFT_NODE_ID: "2"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node2"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11002:11002"
+      - "12002:12002"
+      - "13002:13002"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-2:/app/data/node2
+    command:
+      - "--id=2"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node2"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node3:
+    image: pbft-baseline:latest
+    container_name: pbft-node3
+    environment:
+      PBFT_NODE_ID: "3"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node3"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11003:11003"
+      - "12003:12003"
+      - "13003:13003"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-3:/app/data/node3
+    command:
+      - "--id=3"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node3"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-gateway:
+    image: pbft-baseline:latest
+    container_name: pbft-gateway
+    entrypoint: ["/usr/local/bin/pbft-gateway"]
+    command:
+      - "--config=/app/configs/cluster.docker.json"
+      - "--port=8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./configs:/app/configs:ro
+    depends_on:
+      - pbft-node0
+      - pbft-node1
+      - pbft-node2
+      - pbft-node3
+    networks:
+      - pbft-network
+
+networks:
+  pbft-network:
+    driver: bridge
+
+volumes:
+  pbft-data-0:
+  pbft-data-1:
+  pbft-data-2:
+  pbft-data-3:

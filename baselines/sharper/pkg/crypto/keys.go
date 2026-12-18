@@ -7,59 +7,52 @@ import (
 	"fmt"
 )
 
-// KeyPair holds hex and raw byte representations of an Ed25519 key pair.
+// KeyPair contains an Ed25519 key pair and its hex encodings for JSON config files.
 type KeyPair struct {
+	PublicKey  ed25519.PublicKey
+	PrivateKey ed25519.PrivateKey
 	PublicKeyHex  string
 	PrivateKeyHex string
-	PubKey        ed25519.PublicKey
-	PrivKey       ed25519.PrivateKey
 }
 
-// DeriveReplicaKeyPair deterministically derives an Ed25519 keypair for a replica node.
-func DeriveReplicaKeyPair(seed string, globalID int) (*KeyPair, error) {
-	rawSeed := sha256.Sum256([]byte(fmt.Sprintf("%s-replica-%d", seed, globalID)))
-	privKey := ed25519.NewKeyFromSeed(rawSeed[:])
-	pubKey := privKey.Public().(ed25519.PublicKey)
-
+func keyPairFromSeed(seed []byte) *KeyPair {
+	priv := ed25519.NewKeyFromSeed(seed)
+	pub := priv.Public().(ed25519.PublicKey)
 	return &KeyPair{
-		PublicKeyHex:  hex.EncodeToString(pubKey),
-		PrivateKeyHex: hex.EncodeToString(privKey),
-		PubKey:        pubKey,
-		PrivKey:       privKey,
-	}, nil
-}
-
-// DeriveClientKeyPair deterministically derives an Ed25519 keypair for a client.
-func DeriveClientKeyPair(clientID string) (*KeyPair, error) {
-	rawSeed := sha256.Sum256([]byte(fmt.Sprintf("sharper-client-seed-%s", clientID)))
-	privKey := ed25519.NewKeyFromSeed(rawSeed[:])
-	pubKey := privKey.Public().(ed25519.PublicKey)
-
-	return &KeyPair{
-		PublicKeyHex:  hex.EncodeToString(pubKey),
-		PrivateKeyHex: hex.EncodeToString(privKey),
-		PubKey:        pubKey,
-		PrivKey:       privKey,
-	}, nil
-}
-
-// Sign creates an hex-encoded Ed25519 signature over message bytes.
-func Sign(privKey ed25519.PrivateKey, msg []byte) string {
-	sig := ed25519.Sign(privKey, msg)
-	return hex.EncodeToString(sig)
-}
-
-// Verify checks an hex-encoded Ed25519 signature against message bytes.
-func Verify(pubKey ed25519.PublicKey, msg []byte, sigHex string) bool {
-	sigBytes, err := hex.DecodeString(sigHex)
-	if err != nil {
-		return false
+		PublicKey: pub, PrivateKey: priv,
+		PublicKeyHex: hex.EncodeToString(pub), PrivateKeyHex: hex.EncodeToString(priv),
 	}
-	return ed25519.Verify(pubKey, msg, sigBytes)
 }
 
-// HashBytes computes the hex-encoded SHA-256 digest of data.
+// DeriveReplicaKeyPair deterministically derives a keypair for a flattened replica ID.
+func DeriveReplicaKeyPair(seed string, globalID int) (*KeyPair, error) {
+	material := sha256.Sum256([]byte(fmt.Sprintf("sharper-replica-key:%s:%d", seed, globalID)))
+	return keyPairFromSeed(material[:]), nil
+}
+
+// DeriveClientKeyPair derives the deterministic signing key used by local benchmark clients.
+func DeriveClientKeyPair(clientID string) (*KeyPair, error) {
+	material := sha256.Sum256([]byte("sharper-client-key:" + clientID))
+	return keyPairFromSeed(material[:]), nil
+}
+
+func DecodePublicKey(key string) (ed25519.PublicKey, error) {
+	raw, err := hex.DecodeString(key)
+	if err != nil {
+		return nil, fmt.Errorf("decode public key: %w", err)
+	}
+	if len(raw) != ed25519.PublicKeySize {
+		return nil, fmt.Errorf("invalid Ed25519 public key length %d", len(raw))
+	}
+	return ed25519.PublicKey(raw), nil
+}
+
+func EncodePublicKey(key ed25519.PublicKey) string { return hex.EncodeToString(key) }
+func Sign(key ed25519.PrivateKey, payload []byte) []byte { return ed25519.Sign(key, payload) }
+func Verify(key ed25519.PublicKey, payload, signature []byte) bool {
+	return len(key) == ed25519.PublicKeySize && len(signature) == ed25519.SignatureSize && ed25519.Verify(key, payload, signature)
+}
 func HashBytes(data []byte) string {
-	h := sha256.Sum256(data)
-	return hex.EncodeToString(h[:])
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }

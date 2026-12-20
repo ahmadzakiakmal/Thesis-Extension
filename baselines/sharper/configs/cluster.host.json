@@ -1,0 +1,24 @@
+{
+  "cluster_name": "sharper-s3-n4",
+  "num_shards": 3,
+  "nodes_per_shard": 4,
+  "f_per_shard": 1,
+  "conflict_timeout_ms": 500,
+  "view_change_timeout_ms": 5000,
+  "request_timeout_ms": 10000,
+  "conflict_mode": "standard",
+  "replicas": [
+    {"id":0,"shard_id":0,"local_id":0,"name":"sharper-shard0-node0","host":"127.0.0.1","p2p_port":24000,"client_port":25000,"http_port":26000},
+    {"id":1,"shard_id":0,"local_id":1,"name":"sharper-shard0-node1","host":"127.0.0.1","p2p_port":24001,"client_port":25001,"http_port":26001},
+    {"id":2,"shard_id":0,"local_id":2,"name":"sharper-shard0-node2","host":"127.0.0.1","p2p_port":24002,"client_port":25002,"http_port":26002},
+    {"id":3,"shard_id":0,"local_id":3,"name":"sharper-shard0-node3","host":"127.0.0.1","p2p_port":24003,"client_port":25003,"http_port":26003},
+    {"id":4,"shard_id":1,"local_id":0,"name":"sharper-shard1-node0","host":"127.0.0.1","p2p_port":24004,"client_port":25004,"http_port":26004},
+    {"id":5,"shard_id":1,"local_id":1,"name":"sharper-shard1-node1","host":"127.0.0.1","p2p_port":24005,"client_port":25005,"http_port":26005},
+    {"id":6,"shard_id":1,"local_id":2,"name":"sharper-shard1-node2","host":"127.0.0.1","p2p_port":24006,"client_port":25006,"http_port":26006},
+    {"id":7,"shard_id":1,"local_id":3,"name":"sharper-shard1-node3","host":"127.0.0.1","p2p_port":24007,"client_port":25007,"http_port":26007},
+    {"id":8,"shard_id":2,"local_id":0,"name":"sharper-shard2-node0","host":"127.0.0.1","p2p_port":24008,"client_port":25008,"http_port":26008},
+    {"id":9,"shard_id":2,"local_id":1,"name":"sharper-shard2-node1","host":"127.0.0.1","p2p_port":24009,"client_port":25009,"http_port":26009},
+    {"id":10,"shard_id":2,"local_id":2,"name":"sharper-shard2-node2","host":"127.0.0.1","p2p_port":24010,"client_port":25010,"http_port":26010},
+    {"id":11,"shard_id":2,"local_id":3,"name":"sharper-shard2-node3","host":"127.0.0.1","p2p_port":24011,"client_port":25011,"http_port":26011}
+  ]
+}

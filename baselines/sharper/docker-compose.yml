@@ -1,0 +1,281 @@
+services:
+  sharper-node0:
+    image: sharper-baseline:latest
+    container_name: sharper-node0
+    environment:
+      SHARPER_NODE_ID: "0"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node0"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24000:24000"
+      - "25000:25000"
+      - "26000:26000"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-0:/app/data/node0
+    command: ["--id=0", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node0", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node1:
+    image: sharper-baseline:latest
+    container_name: sharper-node1
+    environment:
+      SHARPER_NODE_ID: "1"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node1"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24001:24001"
+      - "25001:25001"
+      - "26001:26001"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-1:/app/data/node1
+    command: ["--id=1", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node1", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node2:
+    image: sharper-baseline:latest
+    container_name: sharper-node2
+    environment:
+      SHARPER_NODE_ID: "2"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node2"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24002:24002"
+      - "25002:25002"
+      - "26002:26002"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-2:/app/data/node2
+    command: ["--id=2", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node2", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node3:
+    image: sharper-baseline:latest
+    container_name: sharper-node3
+    environment:
+      SHARPER_NODE_ID: "3"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node3"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24003:24003"
+      - "25003:25003"
+      - "26003:26003"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-3:/app/data/node3
+    command: ["--id=3", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node3", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node4:
+    image: sharper-baseline:latest
+    container_name: sharper-node4
+    environment:
+      SHARPER_NODE_ID: "4"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node4"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24004:24004"
+      - "25004:25004"
+      - "26004:26004"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-4:/app/data/node4
+    command: ["--id=4", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node4", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node5:
+    image: sharper-baseline:latest
+    container_name: sharper-node5
+    environment:
+      SHARPER_NODE_ID: "5"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node5"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24005:24005"
+      - "25005:25005"
+      - "26005:26005"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-5:/app/data/node5
+    command: ["--id=5", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node5", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node6:
+    image: sharper-baseline:latest
+    container_name: sharper-node6
+    environment:
+      SHARPER_NODE_ID: "6"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node6"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24006:24006"
+      - "25006:25006"
+      - "26006:26006"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-6:/app/data/node6
+    command: ["--id=6", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node6", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node7:
+    image: sharper-baseline:latest
+    container_name: sharper-node7
+    environment:
+      SHARPER_NODE_ID: "7"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node7"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24007:24007"
+      - "25007:25007"
+      - "26007:26007"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-7:/app/data/node7
+    command: ["--id=7", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node7", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node8:
+    image: sharper-baseline:latest
+    container_name: sharper-node8
+    environment:
+      SHARPER_NODE_ID: "8"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node8"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24008:24008"
+      - "25008:25008"
+      - "26008:26008"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-8:/app/data/node8
+    command: ["--id=8", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node8", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node9:
+    image: sharper-baseline:latest
+    container_name: sharper-node9
+    environment:
+      SHARPER_NODE_ID: "9"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node9"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24009:24009"
+      - "25009:25009"
+      - "26009:26009"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-9:/app/data/node9
+    command: ["--id=9", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node9", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node10:
+    image: sharper-baseline:latest
+    container_name: sharper-node10
+    environment:
+      SHARPER_NODE_ID: "10"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node10"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24010:24010"
+      - "25010:25010"
+      - "26010:26010"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-10:/app/data/node10
+    command: ["--id=10", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node10", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-node11:
+    image: sharper-baseline:latest
+    container_name: sharper-node11
+    environment:
+      SHARPER_NODE_ID: "11"
+      SHARPER_SHARDS: "3"
+      SHARPER_NODES_PER_SHARD: "4"
+      SHARPER_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      SHARPER_DATA_DIR: "/app/data/node11"
+      SHARPER_BIND_ALL: "true"
+    ports:
+      - "24011:24011"
+      - "25011:25011"
+      - "26011:26011"
+    volumes:
+      - ./configs:/app/configs:ro
+      - sharper-data-11:/app/data/node11
+    command: ["--id=11", "--config=/app/configs/cluster.docker.json", "--data-dir=/app/data/node11", "--bind-all=true"]
+    networks: [sharper-network]
+
+  sharper-gateway:
+    image: sharper-baseline:latest
+    container_name: sharper-gateway
+    entrypoint: ["/usr/local/bin/sharper-gateway"]
+    command: ["--config=/app/configs/cluster.docker.json", "--port=8081"]
+    ports: ["8081:8081"]
+    volumes:
+      - ./configs:/app/configs:ro
+    depends_on:
+      - sharper-node0
+      - sharper-node1
+      - sharper-node2
+      - sharper-node3
+      - sharper-node4
+      - sharper-node5
+      - sharper-node6
+      - sharper-node7
+      - sharper-node8
+      - sharper-node9
+      - sharper-node10
+      - sharper-node11
+    networks: [sharper-network]
+
+networks:
+  sharper-network:
+    driver: bridge
+
+volumes:
+  sharper-data-0:
+  sharper-data-1:
+  sharper-data-2:
+  sharper-data-3:
+  sharper-data-4:
+  sharper-data-5:
+  sharper-data-6:
+  sharper-data-7:
+  sharper-data-8:
+  sharper-data-9:
+  sharper-data-10:
+  sharper-data-11:

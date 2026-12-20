@@ -1,0 +1,21 @@
+{
+  "baseline": "sharper",
+  "mode": "ratio-sweep",
+  "num_shards": 2,
+  "nodes_per_shard": 4,
+  "f_per_shard": 1,
+  "cross_shard_ratio": 0,
+  "concurrency": 1,
+  "total_requests": 600,
+  "successful_requests": 600,
+  "failed_requests": 0,
+  "success_rate_pct": 100,
+  "elapsed_seconds": 1.064,
+  "throughput_tps": 563.923,
+  "avg_latency_ms": 1.766,
+  "min_latency_ms": 1.247,
+  "p50_latency_ms": 1.697,
+  "p95_latency_ms": 2.274,
+  "p99_latency_ms": 2.672,
+  "max_latency_ms": 8.656
+}

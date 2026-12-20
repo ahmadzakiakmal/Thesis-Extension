@@ -1,0 +1,425 @@
+Starting SharPer benchmark configuration S=2, n_i=4.
+Generated SharPer configs for S=2, n_i=4, f_i=1.
+  /home/maulidi/Thesis-Extension/baselines/sharper/configs/cluster.docker.json
+  /home/maulidi/Thesis-Extension/baselines/sharper/configs/cluster.host.json
+  /home/maulidi/Thesis-Extension/baselines/sharper/docker-compose.yml
+ Container sharper-gateway Stopping 
+ Container sharper-gateway Stopped 
+ Container sharper-gateway Removing 
+ Container sharper-gateway Removed 
+ Container sharper-node0 Stopping 
+ Container sharper-node2 Stopping 
+ Container sharper-node7 Stopping 
+ Container sharper-node1 Stopping 
+ Container sharper-node6 Stopping 
+ Container sharper-node4 Stopping 
+ Container sharper-node3 Stopping 
+ Container sharper-node5 Stopping 
+ Container sharper-node1 Stopped 
+ Container sharper-node1 Removing 
+ Container sharper-node1 Removed 
+ Container sharper-node4 Stopped 
+ Container sharper-node4 Removing 
+ Container sharper-node4 Removed 
+ Container sharper-node7 Stopped 
+ Container sharper-node7 Removing 
+ Container sharper-node7 Removed 
+ Container sharper-node6 Stopped 
+ Container sharper-node6 Removing 
+ Container sharper-node6 Removed 
+ Container sharper-node3 Stopped 
+ Container sharper-node3 Removing 
+ Container sharper-node3 Removed 
+ Container sharper-node0 Stopped 
+ Container sharper-node0 Removing 
+ Container sharper-node0 Removed 
+ Container sharper-node2 Stopped 
+ Container sharper-node2 Removing 
+ Container sharper-node2 Removed 
+ Container sharper-node5 Stopped 
+ Container sharper-node5 Removing 
+ Container sharper-node5 Removed 
+ Network sharper_sharper-network Removing 
+ Network sharper_sharper-network Removed 
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 899B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#2 DONE 1.8s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.20
+#3 DONE 1.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [builder 1/6] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#5 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 done
+#5 DONE 0.0s
+
+#6 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 5.78MB 0.0s done
+#7 DONE 0.0s
+
+#8 [builder 2/6] RUN apk add --no-cache git bash make
+#8 CACHED
+
+#9 [builder 3/6] WORKDIR /app
+#9 CACHED
+
+#10 [builder 4/6] COPY go.mod ./
+#10 CACHED
+
+#11 [builder 5/6] COPY . .
+#11 DONE 0.0s
+
+#12 [builder 6/6] RUN go mod tidy &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-node ./cmd/node &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-gateway ./cmd/gateway &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-benchmark ./cmd/benchmark
+#12 0.199 go: downloading go.etcd.io/bbolt v1.3.11
+#12 0.383 go: downloading golang.org/x/sys v0.4.0
+#12 0.398 go: downloading golang.org/x/sync v0.5.0
+#12 0.398 go: downloading github.com/stretchr/testify v1.8.1
+#12 0.515 go: downloading gopkg.in/yaml.v3 v3.0.1
+#12 0.515 go: downloading github.com/davecgh/go-spew v1.1.1
+#12 0.515 go: downloading github.com/pmezard/go-difflib v1.0.0
+#12 DONE 6.8s
+
+#13 [stage-1 2/7] RUN apk add --no-cache bash curl jq
+#13 CACHED
+
+#14 [stage-1 3/7] COPY --from=builder /app/bin/sharper-node /usr/local/bin/sharper-node
+#14 DONE 0.0s
+
+#15 [stage-1 4/7] COPY --from=builder /app/bin/sharper-gateway /usr/local/bin/sharper-gateway
+#15 DONE 0.0s
+
+#16 [stage-1 5/7] COPY --from=builder /app/bin/sharper-benchmark /usr/local/bin/sharper-benchmark
+#16 DONE 0.0s
+
+#17 [stage-1 6/7] WORKDIR /app
+#17 DONE 0.0s
+
+#18 [stage-1 7/7] RUN mkdir -p /app/data /app/configs /app/results
+#18 DONE 0.2s
+
+#19 exporting to image
+#19 exporting layers
+#19 exporting layers 0.3s done
+#19 exporting manifest sha256:428f236da750e96f9f1a05c0c3042014b23e3ea0d12db87d12cb3cb982f2f1c0 done
+#19 exporting config sha256:05331e2ca27ea871f398405b2f90151ed36326581e4184d8a3b7535e14f45d58 done
+#19 exporting attestation manifest sha256:6f66da5c3a4d9b2fa151f064c82d27c91233c598bb119784745d446703be5bc4 done
+#19 exporting manifest list sha256:7625f1a5d4da71e7c0f9c4cbaf44908a4249aad5383f39f6a1d80f8f2e5021ce done
+#19 naming to docker.io/library/sharper-baseline:latest done
+#19 unpacking to docker.io/library/sharper-baseline:latest 0.1s done
+#19 DONE 0.4s
+ Network sharper_sharper-network Creating 
+ Network sharper_sharper-network Creating 
+ Network sharper_sharper-network Created 
+ Network sharper_sharper-network Created 
+ Container sharper-node5 Creating 
+ Container sharper-node1 Creating 
+ Container sharper-node6 Creating 
+ Container sharper-node3 Creating 
+ Container sharper-node7 Creating 
+ Container sharper-node2 Creating 
+ Container sharper-node4 Creating 
+ Container sharper-node0 Creating 
+ Container sharper-node5 Created 
+ Container sharper-node2 Created 
+ Container sharper-node3 Created 
+ Container sharper-node1 Created 
+ Container sharper-node0 Created 
+ Container sharper-node4 Created 
+ Container sharper-node7 Created 
+ Container sharper-node6 Created 
+ Container sharper-gateway Creating 
+ Container sharper-gateway Created 
+ Container sharper-node1 Starting 
+ Container sharper-node7 Starting 
+ Container sharper-node2 Starting 
+ Container sharper-node6 Starting 
+ Container sharper-node4 Starting 
+ Container sharper-node5 Starting 
+ Container sharper-node3 Starting 
+ Container sharper-node0 Starting 
+ Container sharper-node1 Started 
+ Container sharper-node7 Started 
+ Container sharper-node4 Started 
+ Container sharper-node0 Started 
+ Container sharper-node2 Started 
+ Container sharper-node3 Started 
+ Container sharper-node6 Started 
+ Container sharper-node5 Started 
+ Container sharper-gateway Starting 
+ Container sharper-gateway Started 
+SharPer Docker cluster is healthy (S=2, n_i=4, f_i=1).
+{"status":"ok","connected_replicas":8,"num_shards":2,"nodes_per_shard":4,"f_per_shard":1}
+SharPer S=2 n_i=4 f_i=1 ratio=0.000 concurrency=1, success 100.0%, throughput 563.92 req/s
+ Container sharper-gateway Stopping 
+ Container sharper-gateway Stopped 
+ Container sharper-gateway Removing 
+ Container sharper-gateway Removed 
+ Container sharper-node0 Stopping 
+ Container sharper-node4 Stopping 
+ Container sharper-node6 Stopping 
+ Container sharper-node2 Stopping 
+ Container sharper-node1 Stopping 
+ Container sharper-node5 Stopping 
+ Container sharper-node3 Stopping 
+ Container sharper-node7 Stopping 
+ Container sharper-node0 Stopped 
+ Container sharper-node0 Removing 
+ Container sharper-node0 Removed 
+ Container sharper-node2 Stopped 
+ Container sharper-node2 Removing 
+ Container sharper-node2 Removed 
+ Container sharper-node4 Stopped 
+ Container sharper-node4 Removing 
+ Container sharper-node4 Removed 
+ Container sharper-node5 Stopped 
+ Container sharper-node5 Removing 
+ Container sharper-node5 Removed 
+ Container sharper-node1 Stopped 
+ Container sharper-node1 Removing 
+ Container sharper-node1 Removed 
+ Container sharper-node7 Stopped 
+ Container sharper-node7 Removing 
+ Container sharper-node7 Removed 
+ Container sharper-node3 Stopped 
+ Container sharper-node3 Removing 
+ Container sharper-node3 Removed 
+ Container sharper-node6 Stopped 
+ Container sharper-node6 Removing 
+ Container sharper-node6 Removed 
+ Network sharper_sharper-network Removing 
+ Network sharper_sharper-network Removed 
+Starting SharPer benchmark configuration S=3, n_i=4.
+Generated SharPer configs for S=3, n_i=4, f_i=1.
+  /home/maulidi/Thesis-Extension/baselines/sharper/configs/cluster.docker.json
+  /home/maulidi/Thesis-Extension/baselines/sharper/configs/cluster.host.json
+  /home/maulidi/Thesis-Extension/baselines/sharper/docker-compose.yml
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 899B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/alpine:3.20
+#3 DONE 0.3s
+
+#2 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#2 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#5 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.0s done
+#5 DONE 0.0s
+
+#6 [builder 1/6] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#6 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 298.44kB 0.0s done
+#7 DONE 0.0s
+
+#8 [builder 2/6] RUN apk add --no-cache git bash make
+#8 CACHED
+
+#9 [builder 3/6] WORKDIR /app
+#9 CACHED
+
+#10 [builder 4/6] COPY go.mod ./
+#10 CACHED
+
+#11 [builder 5/6] COPY . .
+#11 DONE 0.0s
+
+#12 [builder 6/6] RUN go mod tidy &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-node ./cmd/node &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-gateway ./cmd/gateway &&     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app/bin/sharper-benchmark ./cmd/benchmark
+#12 0.196 go: downloading go.etcd.io/bbolt v1.3.11
+#12 0.394 go: downloading golang.org/x/sys v0.4.0
+#12 0.409 go: downloading golang.org/x/sync v0.5.0
+#12 0.409 go: downloading github.com/stretchr/testify v1.8.1
+#12 0.528 go: downloading gopkg.in/yaml.v3 v3.0.1
+#12 0.528 go: downloading github.com/davecgh/go-spew v1.1.1
+#12 0.528 go: downloading github.com/pmezard/go-difflib v1.0.0
+#12 DONE 6.7s
+
+#13 [stage-1 3/7] COPY --from=builder /app/bin/sharper-node /usr/local/bin/sharper-node
+#13 CACHED
+
+#14 [stage-1 4/7] COPY --from=builder /app/bin/sharper-gateway /usr/local/bin/sharper-gateway
+#14 CACHED
+
+#15 [stage-1 6/7] WORKDIR /app
+#15 CACHED
+
+#16 [stage-1 2/7] RUN apk add --no-cache bash curl jq
+#16 CACHED
+
+#17 [stage-1 5/7] COPY --from=builder /app/bin/sharper-benchmark /usr/local/bin/sharper-benchmark
+#17 CACHED
+
+#18 [stage-1 7/7] RUN mkdir -p /app/data /app/configs /app/results
+#18 CACHED
+
+#19 exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:428f236da750e96f9f1a05c0c3042014b23e3ea0d12db87d12cb3cb982f2f1c0 done
+#19 exporting config sha256:05331e2ca27ea871f398405b2f90151ed36326581e4184d8a3b7535e14f45d58 done
+#19 exporting attestation manifest sha256:24b34e5dd95fc2f1e36ec1e9116eadeae1f6eaaa354f739c24bd91010f0a293c done
+#19 exporting manifest list sha256:a850d9781d39a723ec9429f086dbead89fd3e22a7140150ad8fe0738b3d821ce done
+#19 naming to docker.io/library/sharper-baseline:latest done
+#19 unpacking to docker.io/library/sharper-baseline:latest done
+#19 DONE 0.0s
+ Network sharper_sharper-network Creating 
+ Network sharper_sharper-network Creating 
+ Volume sharper_sharper-data-10 Creating 
+ Volume sharper_sharper-data-10 Creating 
+ Volume sharper_sharper-data-9 Creating 
+ Volume sharper_sharper-data-9 Creating 
+ Volume sharper_sharper-data-8 Creating 
+ Volume sharper_sharper-data-8 Creating 
+ Volume sharper_sharper-data-11 Creating 
+ Volume sharper_sharper-data-11 Creating 
+ Volume sharper_sharper-data-11 Created 
+ Volume sharper_sharper-data-11 Created 
+ Volume sharper_sharper-data-10 Created 
+ Volume sharper_sharper-data-10 Created 
+ Volume sharper_sharper-data-8 Created 
+ Volume sharper_sharper-data-8 Created 
+ Volume sharper_sharper-data-9 Created 
+ Volume sharper_sharper-data-9 Created 
+ Network sharper_sharper-network Created 
+ Network sharper_sharper-network Created 
+ Container sharper-node7 Creating 
+ Container sharper-node8 Creating 
+ Container sharper-node6 Creating 
+ Container sharper-node9 Creating 
+ Container sharper-node2 Creating 
+ Container sharper-node1 Creating 
+ Container sharper-node5 Creating 
+ Container sharper-node0 Creating 
+ Container sharper-node3 Creating 
+ Container sharper-node11 Creating 
+ Container sharper-node4 Creating 
+ Container sharper-node10 Creating 
+ Container sharper-node1 Created 
+ Container sharper-node10 Created 
+ Container sharper-node4 Created 
+ Container sharper-node3 Created 
+ Container sharper-node8 Created 
+ Container sharper-node7 Created 
+ Container sharper-node9 Created 
+ Container sharper-node5 Created 
+ Container sharper-node6 Created 
+ Container sharper-node0 Created 
+ Container sharper-node2 Created 
+ Container sharper-node11 Created 
+ Container sharper-gateway Creating 
+ Container sharper-gateway Created 
+ Container sharper-node7 Starting 
+ Container sharper-node5 Starting 
+ Container sharper-node0 Starting 
+ Container sharper-node6 Starting 
+ Container sharper-node2 Starting 
+ Container sharper-node10 Starting 
+ Container sharper-node3 Starting 
+ Container sharper-node8 Starting 
+ Container sharper-node9 Starting 
+ Container sharper-node1 Starting 
+ Container sharper-node11 Starting 
+ Container sharper-node4 Starting 
+ Container sharper-node5 Started 
+ Container sharper-node7 Started 
+ Container sharper-node11 Started 
+ Container sharper-node4 Started 
+ Container sharper-node6 Started 
+ Container sharper-node8 Started 
+ Container sharper-node9 Started 
+ Container sharper-node2 Started 
+ Container sharper-node0 Started 
+ Container sharper-node3 Started 
+ Container sharper-node1 Started 
+ Container sharper-node10 Started 
+ Container sharper-gateway Starting 
+ Container sharper-gateway Started 
+SharPer Docker cluster is healthy (S=3, n_i=4, f_i=1).
+{"status":"ok","connected_replicas":12,"num_shards":3,"nodes_per_shard":4,"f_per_shard":1}
+SharPer S=3 n_i=4 f_i=1 ratio=0.000 concurrency=1, success 100.0%, throughput 544.66 req/s
+ Container sharper-gateway Stopping 
+ Container sharper-gateway Stopped 
+ Container sharper-gateway Removing 
+ Container sharper-gateway Removed 
+ Container sharper-node1 Stopping 
+ Container sharper-node2 Stopping 
+ Container sharper-node8 Stopping 
+ Container sharper-node5 Stopping 
+ Container sharper-node3 Stopping 
+ Container sharper-node10 Stopping 
+ Container sharper-node9 Stopping 
+ Container sharper-node0 Stopping 
+ Container sharper-node11 Stopping 
+ Container sharper-node6 Stopping 
+ Container sharper-node4 Stopping 
+ Container sharper-node7 Stopping 
+ Container sharper-node1 Stopped 
+ Container sharper-node1 Removing 
+ Container sharper-node1 Removed 
+ Container sharper-node2 Stopped 
+ Container sharper-node2 Removing 
+ Container sharper-node2 Removed 
+ Container sharper-node6 Stopped 
+ Container sharper-node6 Removing 
+ Container sharper-node6 Removed 
+ Container sharper-node10 Stopped 
+ Container sharper-node10 Removing 
+ Container sharper-node10 Removed 
+ Container sharper-node3 Stopped 
+ Container sharper-node3 Removing 
+ Container sharper-node3 Removed 
+ Container sharper-node9 Stopped 
+ Container sharper-node9 Removing 
+ Container sharper-node9 Removed 
+ Container sharper-node4 Stopped 
+ Container sharper-node4 Removing 
+ Container sharper-node4 Removed 
+ Container sharper-node5 Stopped 
+ Container sharper-node5 Removing 
+ Container sharper-node5 Removed 
+ Container sharper-node11 Stopped 
+ Container sharper-node11 Removing 
+ Container sharper-node11 Removed 
+ Container sharper-node0 Stopped 
+ Container sharper-node0 Removing 
+ Container sharper-node0 Removed 
+ Container sharper-node7 Stopped 
+ Container sharper-node7 Removing 
+ Container sharper-node7 Removed 
+ Container sharper-node8 Stopped 
+ Container sharper-node8 Removing 
+ Container sharper-node8 Removed 
+ Network sharper_sharper-network Removing 
+ Network sharper_sharper-network Removed 
+SharPer benchmark sweeps completed. Results are in /home/maulidi/Thesis-Extension/baselines/sharper/results/
+total 568K
+-rw-rw-r-- 1 maulidi docker  16K Dec 20 15:16 sharper_latency_benchmark.log
+-rw-r--r-- 1 maulidi docker 200K Dec 20 15:16 sharper_s3_n4_f1_r0p000_c1_20261220_151620.json
+-rw-r--r-- 1 maulidi docker  485 Dec 20 15:16 sharper_s3_n4_f1_r0p000_c1_20261220_151620_summary.json
+-rw-rw-r-- 1 maulidi docker  70K Dec 20 15:16 sharper_s3_n4_f1_r0p000_c1_20261220_151620.csv
+-rw-rw-r-- 1 maulidi docker  70K Dec 20 15:16 sharper_s2_n4_f1_r0p000_c1_20261220_151607.csv
+-rw-r--r-- 1 maulidi docker 200K Dec 20 15:16 sharper_s2_n4_f1_r0p000_c1_20261220_151607.json
+-rw-r--r-- 1 maulidi docker  486 Dec 20 15:16 sharper_s2_n4_f1_r0p000_c1_20261220_151607_summary.json

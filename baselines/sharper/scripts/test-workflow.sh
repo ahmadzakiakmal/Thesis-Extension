@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 GATEWAY_URL="${GATEWAY_URL:-http://127.0.0.1:8081}"
-NODE0_URL="${NODE0_URL:-http://127.0.0.1:16000}"
-NODE1_SHARD_URL="${NODE1_SHARD_URL:-http://127.0.0.1:16004}"
+NODE0_URL="${NODE0_URL:-http://127.0.0.1:26000}"
+NODE1_SHARD_URL="${NODE1_SHARD_URL:-http://127.0.0.1:26004}"
 SHARDS="${SHARPER_SHARDS:-2}"
 NODES_PER_SHARD="${SHARPER_NODES_PER_SHARD:-4}"
 if (( SHARDS < 2 )); then echo "Workflow smoke test requires at least two shards." >&2; exit 1; fi

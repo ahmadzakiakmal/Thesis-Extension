@@ -28,7 +28,7 @@ func main() {
 	flag.Parse()
 	var cfg *config.ClusterConfig
 	var err error
-	if *configPath != "" { cfg, err = config.LoadClusterConfig(*configPath) } else { cfg = config.DefaultClusterConfig(*shards, *nodesPerShard, 14000, 15000, 16000); err = cfg.Validate() }
+	if *configPath != "" { cfg, err = config.LoadClusterConfig(*configPath) } else { cfg = config.DefaultClusterConfig(*shards, *nodesPerShard, 24000, 25000, 26000); err = cfg.Validate() }
 	if err != nil { log.Fatalf("load SharPer config: %v", err) }
 	sharperClient, err := client.NewClient(cfg, "sharper-http-gateway")
 	if err != nil { log.Fatalf("create SharPer client: %v", err) }

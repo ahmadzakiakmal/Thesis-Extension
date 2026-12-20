@@ -38,9 +38,9 @@ func main() {
 	bindAll := flag.Bool("bind-all", envBool("SHARPER_BIND_ALL", false), "Bind listeners on 0.0.0.0")
 	noSync := flag.Bool("bbolt-no-sync", envBool("SHARPER_BBOLT_NOSYNC", false), "Disable bbolt fsync for testing")
 	conflictMode := flag.String("conflict-mode", envString("SHARPER_CONFLICT_MODE", ""), "Conflict handling mode: standard or super")
-	baseP2P := flag.Int("p2p-base", envInt("SHARPER_P2P_BASE", 14000), "Base P2P port")
-	baseClient := flag.Int("client-base", envInt("SHARPER_CLIENT_BASE", 15000), "Base client port")
-	baseHTTP := flag.Int("http-base", envInt("SHARPER_HTTP_BASE", 16000), "Base HTTP metrics port")
+	baseP2P := flag.Int("p2p-base", envInt("SHARPER_P2P_BASE", 24000), "Base P2P port")
+	baseClient := flag.Int("client-base", envInt("SHARPER_CLIENT_BASE", 25000), "Base client port")
+	baseHTTP := flag.Int("http-base", envInt("SHARPER_HTTP_BASE", 26000), "Base HTTP metrics port")
 	httpOverride := flag.Int("http-port", envInt("SHARPER_HTTP_PORT", 0), "Override this replica's HTTP port")
 	flag.Parse()
 

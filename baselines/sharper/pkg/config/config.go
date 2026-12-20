@@ -162,13 +162,13 @@ func (c *ClusterConfig) ReplyQuorum(shardID int) int {
 // DefaultClusterConfig creates S committees with flattened global IDs and non-conflicting ports.
 func DefaultClusterConfig(numShards, nodesPerShard, baseP2PPort, baseClientPort, baseHTTPPort int) *ClusterConfig {
 	if baseP2PPort == 0 {
-		baseP2PPort = 14000
+		baseP2PPort = 24000
 	}
 	if baseClientPort == 0 {
-		baseClientPort = 15000
+		baseClientPort = 25000
 	}
 	if baseHTTPPort == 0 {
-		baseHTTPPort = 16000
+		baseHTTPPort = 26000
 	}
 	if numShards < 1 || nodesPerShard < 1 {
 		return &ClusterConfig{NumShards: numShards, NodesPerShard: nodesPerShard}

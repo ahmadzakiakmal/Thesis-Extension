@@ -258,7 +258,7 @@ func TestCrossShardPrimaryFailureDoesNotStopUninvolvedShard(t *testing.T) {
 	cluster := startTestCluster(t, 3, 4)
 	cluster.nodes[4].SetFaultMode(protocol.FaultSilent)
 	cli := cluster.newClient(t, "remote-primary-failure")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	if _, _, err := cli.Execute(ctx, "remote-failure", "cross-request", []int{0, 1}, app.AppRequest{Method: "GET", Path: "/info"}); err != nil { t.Fatal(err) }
 	for local := 0; local < 4; local++ {

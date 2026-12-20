@@ -1,0 +1,91 @@
+{
+  "cluster_name": "pbft-n10",
+  "n": 10,
+  "f": 3,
+  "checkpoint_interval": 100,
+  "watermark_window": 1000,
+  "view_change_timeout_ms": 5000,
+  "request_timeout_ms": 15000,
+  "replicas": [
+    {
+      "id": 0,
+      "name": "pbft-node0",
+      "host": "127.0.0.1",
+      "p2p_port": 11000,
+      "client_port": 12000,
+      "http_port": 13000
+    },
+    {
+      "id": 1,
+      "name": "pbft-node1",
+      "host": "127.0.0.1",
+      "p2p_port": 11001,
+      "client_port": 12001,
+      "http_port": 13001
+    },
+    {
+      "id": 2,
+      "name": "pbft-node2",
+      "host": "127.0.0.1",
+      "p2p_port": 11002,
+      "client_port": 12002,
+      "http_port": 13002
+    },
+    {
+      "id": 3,
+      "name": "pbft-node3",
+      "host": "127.0.0.1",
+      "p2p_port": 11003,
+      "client_port": 12003,
+      "http_port": 13003
+    },
+    {
+      "id": 4,
+      "name": "pbft-node4",
+      "host": "127.0.0.1",
+      "p2p_port": 11004,
+      "client_port": 12004,
+      "http_port": 13004
+    },
+    {
+      "id": 5,
+      "name": "pbft-node5",
+      "host": "127.0.0.1",
+      "p2p_port": 11005,
+      "client_port": 12005,
+      "http_port": 13005
+    },
+    {
+      "id": 6,
+      "name": "pbft-node6",
+      "host": "127.0.0.1",
+      "p2p_port": 11006,
+      "client_port": 12006,
+      "http_port": 13006
+    },
+    {
+      "id": 7,
+      "name": "pbft-node7",
+      "host": "127.0.0.1",
+      "p2p_port": 11007,
+      "client_port": 12007,
+      "http_port": 13007
+    },
+    {
+      "id": 8,
+      "name": "pbft-node8",
+      "host": "127.0.0.1",
+      "p2p_port": 11008,
+      "client_port": 12008,
+      "http_port": 13008
+    },
+    {
+      "id": 9,
+      "name": "pbft-node9",
+      "host": "127.0.0.1",
+      "p2p_port": 11009,
+      "client_port": 12009,
+      "http_port": 13009
+    }
+  ]
+}

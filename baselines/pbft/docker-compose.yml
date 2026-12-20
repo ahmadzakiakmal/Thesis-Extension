@@ -91,6 +91,144 @@ services:
     networks:
       - pbft-network
 
+  pbft-node4:
+    image: pbft-baseline:latest
+    container_name: pbft-node4
+    environment:
+      PBFT_NODE_ID: "4"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node4"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11004:11004"
+      - "12004:12004"
+      - "13004:13004"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-4:/app/data/node4
+    command:
+      - "--id=4"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node4"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node5:
+    image: pbft-baseline:latest
+    container_name: pbft-node5
+    environment:
+      PBFT_NODE_ID: "5"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node5"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11005:11005"
+      - "12005:12005"
+      - "13005:13005"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-5:/app/data/node5
+    command:
+      - "--id=5"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node5"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node6:
+    image: pbft-baseline:latest
+    container_name: pbft-node6
+    environment:
+      PBFT_NODE_ID: "6"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node6"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11006:11006"
+      - "12006:12006"
+      - "13006:13006"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-6:/app/data/node6
+    command:
+      - "--id=6"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node6"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node7:
+    image: pbft-baseline:latest
+    container_name: pbft-node7
+    environment:
+      PBFT_NODE_ID: "7"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node7"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11007:11007"
+      - "12007:12007"
+      - "13007:13007"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-7:/app/data/node7
+    command:
+      - "--id=7"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node7"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node8:
+    image: pbft-baseline:latest
+    container_name: pbft-node8
+    environment:
+      PBFT_NODE_ID: "8"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node8"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11008:11008"
+      - "12008:12008"
+      - "13008:13008"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-8:/app/data/node8
+    command:
+      - "--id=8"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node8"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
+  pbft-node9:
+    image: pbft-baseline:latest
+    container_name: pbft-node9
+    environment:
+      PBFT_NODE_ID: "9"
+      PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
+      PBFT_DATA_DIR: "/app/data/node9"
+      PBFT_BIND_ALL: "true"
+    ports:
+      - "11009:11009"
+      - "12009:12009"
+      - "13009:13009"
+    volumes:
+      - ./configs:/app/configs:ro
+      - pbft-data-9:/app/data/node9
+    command:
+      - "--id=9"
+      - "--config=/app/configs/cluster.docker.json"
+      - "--data-dir=/app/data/node9"
+      - "--bind-all=true"
+    networks:
+      - pbft-network
+
   pbft-gateway:
     image: pbft-baseline:latest
     container_name: pbft-gateway
@@ -107,6 +245,12 @@ services:
       - pbft-node1
       - pbft-node2
       - pbft-node3
+      - pbft-node4
+      - pbft-node5
+      - pbft-node6
+      - pbft-node7
+      - pbft-node8
+      - pbft-node9
     networks:
       - pbft-network
 
@@ -119,3 +263,9 @@ volumes:
   pbft-data-1:
   pbft-data-2:
   pbft-data-3:
+  pbft-data-4:
+  pbft-data-5:
+  pbft-data-6:
+  pbft-data-7:
+  pbft-data-8:
+  pbft-data-9:

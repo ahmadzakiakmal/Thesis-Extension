@@ -1,0 +1,602 @@
+[
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step1-start",
+    "latency_ms": 3.825,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step2-scan",
+    "latency_ms": 1.658,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step3-validate",
+    "latency_ms": 1.532,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step4-qc",
+    "latency_ms": 1.412,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step5-label",
+    "latency_ms": 1.587,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0001-step6-commit",
+    "latency_ms": 1.402,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.122800835Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step1-start",
+    "latency_ms": 1.299,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step2-scan",
+    "latency_ms": 2.473,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step3-validate",
+    "latency_ms": 1.56,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step4-qc",
+    "latency_ms": 1.575,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step5-label",
+    "latency_ms": 1.452,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0002-step6-commit",
+    "latency_ms": 1.472,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.13266615Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step1-start",
+    "latency_ms": 1.718,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step2-scan",
+    "latency_ms": 2.153,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step3-validate",
+    "latency_ms": 1.255,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step4-qc",
+    "latency_ms": 1.395,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step5-label",
+    "latency_ms": 1.505,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0003-step6-commit",
+    "latency_ms": 1.88,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.142615719Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step1-start",
+    "latency_ms": 1.588,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step2-scan",
+    "latency_ms": 1.677,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step3-validate",
+    "latency_ms": 1.691,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step4-qc",
+    "latency_ms": 1.139,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step5-label",
+    "latency_ms": 1.303,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0004-step6-commit",
+    "latency_ms": 1.281,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.151341958Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step1-start",
+    "latency_ms": 1.847,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step2-scan",
+    "latency_ms": 1.694,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step3-validate",
+    "latency_ms": 1.232,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step4-qc",
+    "latency_ms": 1.411,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step5-label",
+    "latency_ms": 1.404,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0005-step6-commit",
+    "latency_ms": 1.483,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.160457766Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step1-start",
+    "latency_ms": 1.805,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step2-scan",
+    "latency_ms": 1.233,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step3-validate",
+    "latency_ms": 1.228,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step4-qc",
+    "latency_ms": 1.671,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step5-label",
+    "latency_ms": 1.364,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0006-step6-commit",
+    "latency_ms": 1.716,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.169526328Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step1-start",
+    "latency_ms": 1.973,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step2-scan",
+    "latency_ms": 1.474,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step3-validate",
+    "latency_ms": 1.649,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step4-qc",
+    "latency_ms": 1.336,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step5-label",
+    "latency_ms": 1.208,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0007-step6-commit",
+    "latency_ms": 1.347,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.178554092Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step1-start",
+    "latency_ms": 1.589,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step2-scan",
+    "latency_ms": 1.618,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step3-validate",
+    "latency_ms": 1.4,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step4-qc",
+    "latency_ms": 1.158,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step5-label",
+    "latency_ms": 1.123,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0008-step6-commit",
+    "latency_ms": 1.177,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.186650401Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step1-start",
+    "latency_ms": 1.158,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step2-scan",
+    "latency_ms": 1.404,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step3-validate",
+    "latency_ms": 1.172,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step4-qc",
+    "latency_ms": 1.193,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step5-label",
+    "latency_ms": 1.532,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0009-step6-commit",
+    "latency_ms": 1.245,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.194384174Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step1-start",
+    "latency_ms": 1.704,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step2-scan",
+    "latency_ms": 1.976,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step3-validate",
+    "latency_ms": 1.864,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step4-qc",
+    "latency_ms": 1.262,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step5-label",
+    "latency_ms": 1.311,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  },
+  {
+    "baseline": "pbft",
+    "n_nodes": 4,
+    "f_faults": 1,
+    "concurrency": 1,
+    "req_id": "r20261220_044241-c1-i0010-step6-commit",
+    "latency_ms": 1.37,
+    "success": true,
+    "timestamp": "2026-12-20T04:42:41.203911538Z"
+  }
+]

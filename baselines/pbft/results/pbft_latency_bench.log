@@ -1,0 +1,152 @@
+Building pbft-benchmark...
+
+########################################################
+  Running PBFT Benchmark Suite for n=4 (f=1)
+########################################################
+No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Generated PBFT cluster config for n=4 (f=1):
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
+Local PBFT cluster running (n=4, f=1).
+  Gateway: http://127.0.0.1:8080
+  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=4, f=1 (quorum=3)
+Mode:        latency
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 0.88s | Success: 600/600 (100.0%) | TPS: 679.95
+Latency (ms): avg=1.465 p50=1.328 p95=1.881 p99=2.344 max=43.020
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348_summary.json
+
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=4, f=1 (quorum=3)
+Mode:        sweep
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 0.83s | Success: 600/600 (100.0%) | TPS: 722.03
+Latency (ms): avg=1.379 p50=1.338 p95=1.749 p99=2.198 max=3.728
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349_summary.json
+
+Stopped local PBFT cluster.
+
+########################################################
+  Running PBFT Benchmark Suite for n=7 (f=2)
+########################################################
+No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Generated PBFT cluster config for n=7 (f=2):
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
+Local PBFT cluster running (n=7, f=2).
+  Gateway: http://127.0.0.1:8080
+  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=7, f=2 (quorum=5)
+Mode:        latency
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 0.98s | Success: 600/600 (100.0%) | TPS: 609.40
+Latency (ms): avg=1.633 p50=1.507 p95=1.876 p99=2.502 max=15.396
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352_summary.json
+
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=7, f=2 (quorum=5)
+Mode:        sweep
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 0.94s | Success: 600/600 (100.0%) | TPS: 637.41
+Latency (ms): avg=1.560 p50=1.519 p95=1.876 p99=2.117 max=3.875
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353_summary.json
+
+Stopped local PBFT cluster.
+
+########################################################
+  Running PBFT Benchmark Suite for n=10 (f=3)
+########################################################
+No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Generated PBFT cluster config for n=10 (f=3):
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
+  - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
+Local PBFT cluster running (n=10, f=3).
+  Gateway: http://127.0.0.1:8080
+  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=10, f=3 (quorum=7)
+Mode:        latency
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 1.10s | Success: 600/600 (100.0%) | TPS: 547.27
+Latency (ms): avg=1.818 p50=1.711 p95=2.123 p99=2.755 max=10.385
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355_summary.json
+
+========================================
+   CLASSICAL PBFT BENCHMARK
+========================================
+Baseline:    pbft (single-layer)
+Cluster:     n=10, f=3 (quorum=7)
+Mode:        sweep
+Iterations:  100 workflows (600 PBFT consensus requests)
+Concurrency: 1 clients
+========================================
+Completed 600 requests in 1.06s | Success: 600/600 (100.0%) | TPS: 565.79
+Latency (ms): avg=1.758 p50=1.700 p95=2.086 p99=2.410 max=4.318
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356_summary.json
+
+Stopped local PBFT cluster.
+
+All PBFT benchmarks complete. Results saved in /home/maulidi/Thesis-Extension/baselines/pbft/results/
+total 1.3M
+-rw-rw-r-- 1 maulidi maulidi 6.7K Dec 20 05:43 pbft_latency_bench.log
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356.json
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356_summary.json
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356.csv
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355.csv
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355.json
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355_summary.json
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353.json
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353_summary.json
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353.csv
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352_summary.json
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352.csv
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352.json
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349.json
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349_summary.json
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349.csv
+-rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348.csv
+-rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348.json
+-rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348_summary.json

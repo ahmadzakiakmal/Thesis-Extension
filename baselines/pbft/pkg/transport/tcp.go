@@ -218,6 +218,8 @@ type Server struct {
 	wg        sync.WaitGroup
 	done      chan struct{}
 	closeOnce sync.Once
+	mu    	  sync.Mutex
+    conns 	  map[*Conn]struct{}
 }
 
 // NewServer binds to addr and prepares a framed TCP server.
@@ -232,6 +234,7 @@ func NewServer(addr string, metrics *Metrics, onMessage func(*Conn, Envelope), o
 		onMessage: onMessage,
 		onClose:   onClose,
 		done:      make(chan struct{}),
+		conns: 	   make(map[*Conn]struct{}),
 	}, nil
 }
 
@@ -258,6 +261,11 @@ func (s *Server) Serve() {
 			_ = tcpConn.SetKeepAlivePeriod(15 * time.Second)
 		}
 		conn := NewConn(raw, s.metrics)
+
+		s.mu.Lock()
+		s.conns[conn] = struct{}{}
+		s.mu.Unlock()
+		
 		s.wg.Add(1)
 		go s.readLoop(conn)
 	}
@@ -266,7 +274,12 @@ func (s *Server) Serve() {
 func (s *Server) readLoop(conn *Conn) {
 	defer s.wg.Done()
 	defer func() {
+		s.mu.Lock()
+		delete(s.conns, conn)
+		s.mu.Unlock()
+
 		_ = conn.Close()
+		
 		if s.onClose != nil {
 			s.onClose(conn)
 		}
@@ -297,7 +310,15 @@ func (s *Server) Stop() {
 		close(s.done)
 		_ = s.listener.Close()
 	})
-	s.wg.Wait()
+	// s.wg.Wait()
+
+	s.mu.Lock()
+    for c := range s.conns {
+        _ = c.Close()
+    }
+    s.mu.Unlock()
+
+    s.wg.Wait()
 }
 
 // PeerMesh maintains persistent, auto-reconnecting TCP links to all peer replicas.

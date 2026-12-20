@@ -1,4 +1,4 @@
-package protocol
+package protocol_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/pbft/pkg/app"
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/pbft/pkg/client"
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/pbft/pkg/config"
+	"github.com/ahmadzakiakmal/thesis-extension/baselines/pbft/pkg/protocol"
 )
 
 func reserveFreePort(t *testing.T) int {
@@ -25,7 +26,7 @@ func reserveFreePort(t *testing.T) int {
 	return port
 }
 
-func startTestCluster(t *testing.T, n int, viewTimeoutMs int) (*config.ClusterConfig, []*Node, []*app.Store, func()) {
+func startTestCluster(t *testing.T, n int, viewTimeoutMs int) (*config.ClusterConfig, []*protocol.Node, []*app.Store, func()) {
 	t.Helper()
 	cfg, err := config.DefaultClusterConfig(n, "", 11000, 12000, 13000)
 	if err != nil {
@@ -41,7 +42,7 @@ func startTestCluster(t *testing.T, n int, viewTimeoutMs int) (*config.ClusterCo
 	}
 
 	tmpDir := t.TempDir()
-	nodes := make([]*Node, n)
+	nodes := make([]*protocol.Node, n)
 	stores := make([]*app.Store, n)
 
 	for i := 0; i < n; i++ {
@@ -54,7 +55,7 @@ func startTestCluster(t *testing.T, n int, viewTimeoutMs int) (*config.ClusterCo
 
 		sm := app.NewStateMachine(store)
 		r := cfg.Replicas[i]
-		node, err := NewNode(i, cfg, sm, r.P2PAddr(), r.ClientAddr())
+		node, err := protocol.NewNode(i, cfg, sm, r.P2PAddr(), r.ClientAddr())
 		if err != nil {
 			t.Fatalf("NewNode(%d): %v", i, err)
 		}
@@ -150,8 +151,8 @@ func TestPBFTByzantineFaultTolerance(t *testing.T) {
 	defer cleanup()
 
 	// Make f=2 replicas Byzantine: one silent, one sending corrupted reply digests.
-	nodes[1].SetFaultMode(FaultSilent)
-	nodes[2].SetFaultMode(FaultCorruptReply)
+	nodes[1].SetFaultMode(protocol.FaultSilent)
+	nodes[2].SetFaultMode(protocol.FaultCorruptReply)
 
 	cli, err := client.NewClient(cfg, "test-bft-mux")
 	if err != nil {
@@ -171,7 +172,7 @@ func TestPBFTByzantineFaultTolerance(t *testing.T) {
 	}
 
 	// Introducing an (f+1)-th fault prevents reaching 2f+1 = 5 matching replies.
-	nodes[3].SetFaultMode(FaultSilent)
+	nodes[3].SetFaultMode(protocol.FaultSilent)
 	shortCtx, shortCancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
 	defer shortCancel()
 
@@ -208,7 +209,7 @@ func TestPBFTViewChangeOnPrimaryFailure(t *testing.T) {
 	}
 
 	// Silence primary (node 0). Remaining 3 nodes (1,2,3) should trigger view change to view 1.
-	nodes[0].SetFaultMode(FaultSilent)
+	nodes[0].SetFaultMode(protocol.FaultSilent)
 
 	ctx2, cancel2 := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel2()

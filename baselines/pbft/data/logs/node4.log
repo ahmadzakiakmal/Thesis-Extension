@@ -1,0 +1,6 @@
+2026/12/20 05:43:55 === PBFT Replica 4/10 Started (f=3) ===
+2026/12/20 05:43:55   P2P Listen:    127.0.0.1:11004
+2026/12/20 05:43:55   Client Listen: 127.0.0.1:12004
+2026/12/20 05:43:55   HTTP Metrics:  http://127.0.0.1:13004
+2026/12/20 05:43:55   bbolt DB:      /home/maulidi/Thesis-Extension/baselines/pbft/data/node4/state.db
+2026/12/20 05:43:57 [node 4] shutting down...

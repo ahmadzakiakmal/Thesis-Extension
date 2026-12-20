@@ -18,7 +18,7 @@ run: clean build
 	@echo "Setting up L1 BFT network with $(NODES) nodes..."
 	@./setup-l1-network.sh -n $(NODES)
 	@echo "Starting L1 network..."
-	@sudo docker-compose up -d
+	@sudo docker compose up -d
 	@echo ""
 	@echo "✅ L1 Network is running!"
 	@echo "   API Endpoints:"
@@ -39,7 +39,7 @@ start:
 		./setup-l1-network.sh -n $(NODES); \
 	fi
 	@echo "Starting L1 network..."
-	@sudo docker-compose up -d
+	@sudo docker compose up -d
 	@echo ""
 	@echo "✅ L1 Network is running!"
 	@echo "   API Endpoints:"
@@ -51,7 +51,7 @@ start:
 # Stop and clean everything
 clean:
 	@echo "Cleaning up L1 environment..."
-	@sudo docker-compose down -v 2>/dev/null || true
+	@sudo docker compose down -v 2>/dev/null || true
 	@sudo rm -rf node-config 2>/dev/null || true
 	@echo "Cleanup complete!"
 

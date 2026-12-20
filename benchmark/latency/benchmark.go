@@ -147,6 +147,12 @@ func runWorkflow(client *HTTPClient, packageID string) ([]Result, string) {
 	if err := UnmarshalBody(resp, &scanResp); err != nil {
 		return results, fmt.Sprintf("Scan Package (unmarshal): %v", err)
 	}
+
+	supplierSignature, ok := scanResp["supplier_signature"].(string)
+	if !ok || supplierSignature == "" {
+		return results, "Scan Package: Invalid response format"
+	}
+
 	fmt.Printf("\n  [2] Scan Package -> Status: %v", scanResp["status"])
 	results = append(results, Result{"Scan Package", time.Since(start), 0})
 	time.Sleep(100 * time.Millisecond)
@@ -156,7 +162,8 @@ func runWorkflow(client *HTTPClient, packageID string) ([]Result, string) {
 	endpoint = fmt.Sprintf("/session/%s/validate", sessionID)
 	resp, err = client.POST(endpoint, map[string]interface{}{
 		"package_id": packageID,
-		"signature":  "sig_test_001",
+		"signature":  supplierSignature,
+		// "signature":  "sig_test_001",
 	})
 	if err != nil {
 		return results, fmt.Sprintf("Validate Package: %v", err)

@@ -69,6 +69,286 @@ services:
     networks:
       - layer-1_l1-network
 
+  l2-shard-c:
+    build: .
+    container_name: l2-shard-c
+    environment:
+      SHARD_ID: "shard-c"
+      CLIENT_GROUP: "group-c"
+      L2_NODE_ID: "l2-node-c"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-c"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7002:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-c
+
+  l2-postgres-c:
+    image: postgres:14
+    container_name: l2-postgres-c
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-c:/var/lib/postgresql/data
+    ports:
+      - "5602:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-d:
+    build: .
+    container_name: l2-shard-d
+    environment:
+      SHARD_ID: "shard-d"
+      CLIENT_GROUP: "group-d"
+      L2_NODE_ID: "l2-node-d"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-d"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7003:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-d
+
+  l2-postgres-d:
+    image: postgres:14
+    container_name: l2-postgres-d
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-d:/var/lib/postgresql/data
+    ports:
+      - "5603:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-e:
+    build: .
+    container_name: l2-shard-e
+    environment:
+      SHARD_ID: "shard-e"
+      CLIENT_GROUP: "group-e"
+      L2_NODE_ID: "l2-node-e"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-e"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7004:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-e
+
+  l2-postgres-e:
+    image: postgres:14
+    container_name: l2-postgres-e
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-e:/var/lib/postgresql/data
+    ports:
+      - "5604:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-f:
+    build: .
+    container_name: l2-shard-f
+    environment:
+      SHARD_ID: "shard-f"
+      CLIENT_GROUP: "group-f"
+      L2_NODE_ID: "l2-node-f"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-f"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7005:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-f
+
+  l2-postgres-f:
+    image: postgres:14
+    container_name: l2-postgres-f
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-f:/var/lib/postgresql/data
+    ports:
+      - "5605:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-g:
+    build: .
+    container_name: l2-shard-g
+    environment:
+      SHARD_ID: "shard-g"
+      CLIENT_GROUP: "group-g"
+      L2_NODE_ID: "l2-node-g"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-g"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7006:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-g
+
+  l2-postgres-g:
+    image: postgres:14
+    container_name: l2-postgres-g
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-g:/var/lib/postgresql/data
+    ports:
+      - "5606:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-h:
+    build: .
+    container_name: l2-shard-h
+    environment:
+      SHARD_ID: "shard-h"
+      CLIENT_GROUP: "group-h"
+      L2_NODE_ID: "l2-node-h"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-h"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7007:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-h
+
+  l2-postgres-h:
+    image: postgres:14
+    container_name: l2-postgres-h
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-h:/var/lib/postgresql/data
+    ports:
+      - "5607:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-i:
+    build: .
+    container_name: l2-shard-i
+    environment:
+      SHARD_ID: "shard-i"
+      CLIENT_GROUP: "group-i"
+      L2_NODE_ID: "l2-node-i"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-i"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7008:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-i
+
+  l2-postgres-i:
+    image: postgres:14
+    container_name: l2-postgres-i
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-i:/var/lib/postgresql/data
+    ports:
+      - "5608:5432"
+    networks:
+      - layer-1_l1-network
+
+  l2-shard-j:
+    build: .
+    container_name: l2-shard-j
+    environment:
+      SHARD_ID: "shard-j"
+      CLIENT_GROUP: "group-j"
+      L2_NODE_ID: "l2-node-j"
+      HTTP_PORT: "7000"
+      DB_HOST: "l2-postgres-j"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASS: "postgrespassword"
+      DB_NAME: "l2_shard_db"
+      L1_ENDPOINT: "http://l1-node0:5000"
+    ports:
+      - "7009:7000"
+    networks:
+      - layer-1_l1-network
+    depends_on:
+      - l2-postgres-j
+
+  l2-postgres-j:
+    image: postgres:14
+    container_name: l2-postgres-j
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: l2_shard_db
+    volumes:
+      - l2-postgres-data-j:/var/lib/postgresql/data
+    ports:
+      - "5609:5432"
+    networks:
+      - layer-1_l1-network
+
 networks:
   layer-1_l1-network:
     external: true
@@ -76,3 +356,11 @@ networks:
 volumes:
   l2-postgres-data-a:
   l2-postgres-data-b:
+  l2-postgres-data-c:
+  l2-postgres-data-d:
+  l2-postgres-data-e:
+  l2-postgres-data-f:
+  l2-postgres-data-g:
+  l2-postgres-data-h:
+  l2-postgres-data-i:
+  l2-postgres-data-j:

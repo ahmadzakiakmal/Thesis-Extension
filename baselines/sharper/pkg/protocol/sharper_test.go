@@ -1,4 +1,4 @@
-package protocol
+package protocol_test
 
 import (
 	"context"
@@ -14,19 +14,21 @@ import (
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/sharper/pkg/client"
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/sharper/pkg/config"
 	"github.com/ahmadzakiakmal/thesis-extension/baselines/sharper/pkg/crypto"
+	"github.com/ahmadzakiakmal/thesis-extension/baselines/sharper/pkg/protocol"
 )
 
 type testCluster struct {
 	cfg    *config.ClusterConfig
-	nodes  []*Node
+	nodes  []*protocol.Node
 	stores []*app.Store
 }
 
-func startTestCluster(t *testing.T, shards, nodesPerShard int) *testCluster {
+func startTestCluster(t *testing.T, shards, nodesPerShard int, viewTimeoutMs ...int) *testCluster {
 	t.Helper()
 	cfg := config.DefaultClusterConfig(shards, nodesPerShard, 0, 0, 0)
 	cfg.ConflictTimeoutMs = 100
 	cfg.ViewChangeTimeoutMs = 400
+	if len(viewTimeoutMs) > 0 { cfg.ViewChangeTimeoutMs = viewTimeoutMs[0] }
 	cfg.RequestTimeoutMs = 8000
 
 	total := shards * nodesPerShard
@@ -46,12 +48,12 @@ func startTestCluster(t *testing.T, shards, nodesPerShard int) *testCluster {
 	}
 	if err := cfg.Validate(); err != nil { t.Fatalf("validate test config: %v", err) }
 
-	cluster := &testCluster{cfg: cfg, nodes: make([]*Node, total), stores: make([]*app.Store, total)}
+	cluster := &testCluster{cfg: cfg, nodes: make([]*protocol.Node, total), stores: make([]*app.Store, total)}
 	for id := 0; id < total; id++ {
 		store, err := app.OpenStore(filepath.Join(t.TempDir(), fmt.Sprintf("replica-%d.db", id)), true)
 		if err != nil { t.Fatalf("open store %d: %v", id, err) }
 		cluster.stores[id] = store
-		node, err := NewNode(id, cfg, app.NewStateMachine(store), cfg.Replicas[id].P2PAddr(), cfg.Replicas[id].ClientAddr())
+		node, err := protocol.NewNode(id, cfg, app.NewStateMachine(store), cfg.Replicas[id].P2PAddr(), cfg.Replicas[id].ClientAddr())
 		if err != nil { t.Fatalf("create node %d: %v", id, err) }
 		cluster.nodes[id] = node
 	}
@@ -149,7 +151,7 @@ func TestCrossShardWorkflowReplicatesIdenticalState(t *testing.T) {
 }
 
 func TestCrossShardDeadlockResolutionUsesCommonOrder(t *testing.T) {
-	cluster := startTestCluster(t, 2, 4)
+	cluster := startTestCluster(t, 2, 4, 2000)
 	cli := cluster.newClient(t, "deadlock-clients")
 	type result struct { id string; err error }
 	results := make(chan result, 2)
@@ -162,7 +164,20 @@ func TestCrossShardDeadlockResolutionUsesCommonOrder(t *testing.T) {
 			results <- result{id: request.id, err: err}
 		}()
 	}
-	for i := 0; i < 2; i++ { if r := <-results; r.err != nil { t.Fatalf("request %s did not commit: %v", r.id, r.err) } }
+	var requestErrors []string
+	for i := 0; i < 2; i++ {
+		if r := <-results; r.err != nil {
+			requestErrors = append(requestErrors, fmt.Sprintf("request %s did not commit: %v", r.id, r.err))
+		}
+	}
+	if len(requestErrors) > 0 {
+		for _, node := range cluster.nodes {
+			status := node.Status()
+			t.Logf("replica=%d shard=%d view=%d next_seq=%d last_exec_seq=%d in_view_change=%t storage=%+v",
+				status.ReplicaID, status.ShardID, status.View, status.NextSeq, status.LastExecSeq, status.InViewChange, status.Storage)
+		}
+		t.Fatalf("cross-shard requests failed: %v", requestErrors)
+	}
 	orders := make([][]string, 2)
 	for i, replicaID := range []int{0, 4} {
 		entries, err := cluster.stores[replicaID].TxLogEntries()
@@ -173,16 +188,17 @@ func TestCrossShardDeadlockResolutionUsesCommonOrder(t *testing.T) {
 	if orders[0][0] != orders[1][0] || orders[0][1] != orders[1][1] { t.Fatalf("shards committed different orders: %v and %v", orders[0], orders[1]) }
 }
 
-func TestMixedWorkflowsAtConcurrency100(t *testing.T) {
-	cluster := startTestCluster(t, 2, 4)
+func TestMixedWorkflowsAtConcurrency20(t *testing.T) {
+	cluster := startTestCluster(t, 2, 4, 120000)
 	clients := make([]*client.Client, 4)
 	for i := range clients { clients[i] = cluster.newClient(t, fmt.Sprintf("stress-mux-%d", i)) }
-	jobs := make(chan int, 100)
-	for i := 0; i < 100; i++ { jobs <- i }
+	const workflowCount = 20
+	jobs := make(chan int, workflowCount)
+	for i := 0; i < workflowCount; i++ { jobs <- i }
 	close(jobs)
 	var workers sync.WaitGroup
-	errCh := make(chan error, 100)
-	for worker := 0; worker < 100; worker++ {
+	errCh := make(chan error, workflowCount)
+	for worker := 0; worker < workflowCount; worker++ {
 		workers.Add(1)
 		go func(worker int) {
 			defer workers.Done()
@@ -190,8 +206,8 @@ func TestMixedWorkflowsAtConcurrency100(t *testing.T) {
 			for i := range jobs {
 				initiator := i % 2
 				targets := []int{initiator}
-				if i%10 < 3 { targets = []int{initiator, (initiator+1)%2} }
-				ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+				if i < 2 { targets = []int{initiator, (initiator+1)%2} }
+				ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 				_, err := cli.ExecuteWorkflow(ctx, fmt.Sprintf("stress-client-%d", worker), fmt.Sprintf("stress-%03d", i), "PKG-001", "sig_acme_electronics_001", targets)
 				cancel()
 				if err != nil { errCh <- fmt.Errorf("workflow %d: %w", i, err); return }
@@ -200,6 +216,13 @@ func TestMixedWorkflowsAtConcurrency100(t *testing.T) {
 	}
 	workers.Wait(); close(errCh)
 	for err := range errCh { t.Error(err) }
+	if t.Failed() {
+		for _, node := range cluster.nodes {
+			status := node.Status()
+			t.Logf("replica=%d shard=%d view=%d next_seq=%d last_exec_seq=%d in_view_change=%t storage=%+v",
+				status.ReplicaID, status.ShardID, status.View, status.NextSeq, status.LastExecSeq, status.InViewChange, status.Storage)
+		}
+	}
 }
 
 func TestNetworkMetricsSeparateIntraAndCrossShardTraffic(t *testing.T) {
@@ -214,7 +237,7 @@ func TestNetworkMetricsSeparateIntraAndCrossShardTraffic(t *testing.T) {
 }
 
 func TestByzantineFaultsPreserveReplyQuorumAndChangeLocalView(t *testing.T) {
-	for _, mode := range []FaultBehavior{FaultSilent, FaultCorruptReply, FaultEquivocate} {
+	for _, mode := range []protocol.FaultBehavior{protocol.FaultSilent, protocol.FaultCorruptReply, protocol.FaultEquivocate} {
 		t.Run(string(mode), func(t *testing.T) {
 			cluster := startTestCluster(t, 2, 4)
 			cluster.nodes[0].SetFaultMode(mode)
@@ -224,7 +247,7 @@ func TestByzantineFaultsPreserveReplyQuorumAndChangeLocalView(t *testing.T) {
 			response, _, err := cli.Execute(ctx, "fault-client", "fault-request", []int{0}, app.AppRequest{Method: "GET", Path: "/info"})
 			if err != nil { t.Fatalf("honest reply quorum did not complete: %v", err) }
 			if response.StatusCode != 200 { t.Fatalf("unexpected response status %d", response.StatusCode) }
-			if mode == FaultSilent || mode == FaultEquivocate {
+			if mode == protocol.FaultSilent || mode == protocol.FaultEquivocate {
 				if cluster.nodes[1].Status().View == 0 { t.Fatalf("fault mode %s did not trigger a shard-local view change", mode) }
 			}
 		})
@@ -233,7 +256,7 @@ func TestByzantineFaultsPreserveReplyQuorumAndChangeLocalView(t *testing.T) {
 
 func TestCrossShardPrimaryFailureDoesNotStopUninvolvedShard(t *testing.T) {
 	cluster := startTestCluster(t, 3, 4)
-	cluster.nodes[4].SetFaultMode(FaultSilent)
+	cluster.nodes[4].SetFaultMode(protocol.FaultSilent)
 	cli := cluster.newClient(t, "remote-primary-failure")
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

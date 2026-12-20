@@ -3,14 +3,207 @@ Building pbft-benchmark...
 ########################################################
   Running PBFT Benchmark Suite for n=4 (f=1)
 ########################################################
-No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Stopping any previous PBFT containers...
+Building pbft-baseline:latest Docker image...
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 780B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#2 DONE 3.0s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.20
+#3 DONE 3.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#5 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.0s done
+#5 sha256:25f1d6b1951ac8eb3740558fe94cb83d377bdadf95fd9f98b50d2e1b96130471 0B / 3.63MB 0.2s
+#5 ...
+
+#6 [internal] load build context
+#6 transferring context: 49.66MB 0.2s done
+#6 DONE 0.2s
+
+#5 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#5 sha256:25f1d6b1951ac8eb3740558fe94cb83d377bdadf95fd9f98b50d2e1b96130471 3.63MB / 3.63MB 0.4s done
+#5 extracting sha256:25f1d6b1951ac8eb3740558fe94cb83d377bdadf95fd9f98b50d2e1b96130471
+#5 extracting sha256:25f1d6b1951ac8eb3740558fe94cb83d377bdadf95fd9f98b50d2e1b96130471 0.1s done
+#5 DONE 0.5s
+
+#7 [builder 1/5] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#7 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 0.0s done
+#7 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B 0.5s done
+#7 sha256:c95d909b2488ff78a51d01ca745429e6d281e314006f231fe6e9f219cf5432ca 126B / 126B 0.3s done
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 0B / 79.13MB 0.5s
+#7 sha256:8f78851c25d251496dd39ebce311b4d914a4a97c0ba1983039165a05fd96b925 0B / 296.08kB 0.3s
+#7 sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 0B / 3.86MB 0.2s
+#7 sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 1.05MB / 3.86MB 0.5s
+#7 sha256:8f78851c25d251496dd39ebce311b4d914a4a97c0ba1983039165a05fd96b925 296.08kB / 296.08kB 0.6s done
+#7 sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 3.86MB / 3.86MB 0.5s done
+#7 extracting sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153
+#7 extracting sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 0.1s done
+#7 extracting sha256:8f78851c25d251496dd39ebce311b4d914a4a97c0ba1983039165a05fd96b925 0.0s done
+#7 ...
+
+#8 [stage-1 2/7] RUN apk add --no-cache bash curl jq
+#8 0.257 fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/APKINDEX.tar.gz
+#8 0.506 fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/community/x86_64/APKINDEX.tar.gz
+#8 0.698 (1/16) Installing ncurses-terminfo-base (6.4_p20240420-r2)
+#8 0.722 (2/16) Installing libncursesw (6.4_p20240420-r2)
+#8 0.748 (3/16) Installing readline (8.2.10-r0)
+#8 0.773 (4/16) Installing bash (5.2.26-r0)
+#8 0.825 Executing bash-5.2.26-r0.post-install
+#8 0.828 (5/16) Installing ca-certificates (20261020-r0)
+#8 0.857 (6/16) Installing brotli-libs (1.1.0-r2)
+#8 0.891 (7/16) Installing c-ares (1.33.1-r0)
+#8 0.914 (8/16) Installing libunistring (1.2-r0)
+#8 0.959 (9/16) Installing libidn2 (2.3.7-r0)
+#8 0.983 (10/16) Installing nghttp2-libs (1.62.1-r0)
+#8 1.007 (11/16) Installing libpsl (0.21.5-r1)
+#8 1.030 (12/16) Installing zstd-libs (1.5.6-r0)
+#8 1.063 (13/16) Installing libcurl (8.14.1-r2)
+#8 1.091 (14/16) Installing curl (8.14.1-r2)
+#8 1.116 (15/16) Installing oniguruma (6.9.9-r0)
+#8 1.142 (16/16) Installing jq (1.7.1-r0)
+#8 1.192 Executing busybox-1.36.1-r31.trigger
+#8 1.196 Executing ca-certificates-20261020-r0.trigger
+#8 1.215 OK: 16 MiB in 30 packages
+#8 DONE 1.4s
+
+#7 [builder 1/5] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 28.31MB / 79.13MB 2.0s
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 44.04MB / 79.13MB 2.1s
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 59.77MB / 79.13MB 2.3s
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 75.50MB / 79.13MB 2.4s
+#7 sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 79.13MB / 79.13MB 2.5s done
+#7 extracting sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581
+#7 extracting sha256:f7bdfd728ac2ad72d43b82689890dc698260d3a1049845f48fb3fb942df6c581 1.5s done
+#7 DONE 4.1s
+
+#7 [builder 1/5] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#7 extracting sha256:c95d909b2488ff78a51d01ca745429e6d281e314006f231fe6e9f219cf5432ca done
+#7 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 done
+#7 DONE 4.1s
+
+#9 [builder 2/5] RUN apk add --no-cache git bash make
+#9 0.574 ( 1/17) Installing ncurses-terminfo-base (6.5_p20251123-r0)
+#9 0.602 ( 2/17) Installing libncursesw (6.5_p20251123-r0)
+#9 0.629 ( 3/17) Installing readline (8.3.1-r0)
+#9 0.655 ( 4/17) Installing bash (5.3.3-r1)
+#9 0.695   Executing bash-5.3.3-r1.post-install
+#9 0.698 ( 5/17) Installing brotli-libs (1.2.1-r0)
+#9 0.734 ( 6/17) Installing c-ares (1.34.9-r0)
+#9 0.761 ( 7/17) Installing libunistring (1.4.1-r0)
+#9 0.817 ( 8/17) Installing libidn2 (2.3.8-r0)
+#9 0.844 ( 9/17) Installing nghttp2-libs (1.69.0-r0)
+#9 0.870 (10/17) Installing libpsl (0.21.5-r3)
+#9 0.895 (11/17) Installing zstd-libs (1.6.0-r1)
+#9 0.926 (12/17) Installing libcurl (8.23.0-r0)
+#9 0.957 (13/17) Installing libexpat (2.11.0-r0)
+#9 0.982 (14/17) Installing pcre2 (10.49-r0)
+#9 1.032 (15/17) Installing git (2.52.1-r0)
+#9 1.209 (16/17) Installing git-init-template (2.52.1-r0)
+#9 1.233 (17/17) Installing make (4.4.1-r3)
+#9 1.262 Executing busybox-1.37.0-r30.trigger
+#9 1.267 OK: 22.7 MiB in 34 packages
+#9 DONE 1.7s
+
+#10 [builder 3/5] WORKDIR /app
+#10 DONE 0.0s
+
+#11 [builder 4/5] COPY . .
+#11 DONE 0.1s
+
+#12 [builder 5/5] RUN go mod tidy &&     CGO_ENABLED=0 go build -o /app/bin/pbft-node ./cmd/node &&     CGO_ENABLED=0 go build -o /app/bin/pbft-gateway ./cmd/gateway &&     CGO_ENABLED=0 go build -o /app/bin/pbft-benchmark ./cmd/benchmark
+#12 0.195 go: downloading go.etcd.io/bbolt v1.3.11
+#12 0.712 go: downloading golang.org/x/sys v0.4.0
+#12 0.725 go: downloading golang.org/x/sync v0.5.0
+#12 0.725 go: downloading github.com/stretchr/testify v1.8.1
+#12 1.122 go: downloading gopkg.in/yaml.v3 v3.0.1
+#12 1.122 go: downloading github.com/davecgh/go-spew v1.1.1
+#12 1.123 go: downloading github.com/pmezard/go-difflib v1.0.0
+#12 DONE 8.3s
+
+#13 [stage-1 3/7] COPY --from=builder /app/bin/pbft-node /usr/local/bin/pbft-node
+#13 DONE 0.0s
+
+#14 [stage-1 4/7] COPY --from=builder /app/bin/pbft-gateway /usr/local/bin/pbft-gateway
+#14 DONE 0.0s
+
+#15 [stage-1 5/7] COPY --from=builder /app/bin/pbft-benchmark /usr/local/bin/pbft-benchmark
+#15 DONE 0.0s
+
+#16 [stage-1 6/7] WORKDIR /app
+#16 DONE 0.0s
+
+#17 [stage-1 7/7] RUN mkdir -p /app/data /app/configs /app/results
+#17 DONE 0.2s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.4s done
+#18 exporting manifest sha256:76b81d223b6b5e57bacbf0bd919975c9125b8066e01cd2b235bae831f1f46f50 done
+#18 exporting config sha256:98dd13e2f6c643bae96a183f70e8a5af2bed623e2d6f502bf54d43067d7ae4cf done
+#18 exporting attestation manifest sha256:056fbb23227aeda2054e78557c1a45afbf508a441b4d957b24e2b501f60c8838 done
+#18 exporting manifest list sha256:f1e51fa41c33f837aa95554e28c3096c0a4dc11c9eea7c93bdad286bdf6b95f2 done
+#18 naming to docker.io/library/pbft-baseline:latest done
+#18 unpacking to docker.io/library/pbft-baseline:latest
+#18 unpacking to docker.io/library/pbft-baseline:latest 0.2s done
+#18 DONE 0.6s
 Generated PBFT cluster config for n=4 (f=1):
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
-Local PBFT cluster running (n=4, f=1).
-  Gateway: http://127.0.0.1:8080
-  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+Starting PBFT cluster (n=4, f=1)...
+ Network pbft_pbft-network Creating 
+ Network pbft_pbft-network Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-0 Created 
+ Volume pbft_pbft-data-0 Created 
+ Network pbft_pbft-network Created 
+ Network pbft_pbft-network Created 
+ Container pbft-node3 Creating 
+ Container pbft-node0 Creating 
+ Container pbft-node2 Creating 
+ Container pbft-node1 Creating 
+ Container pbft-node3 Created 
+ Container pbft-node1 Created 
+ Container pbft-node0 Created 
+ Container pbft-node2 Created 
+ Container pbft-gateway Creating 
+ Container pbft-gateway Created 
+ Container pbft-node0 Starting 
+ Container pbft-node1 Starting 
+ Container pbft-node2 Starting 
+ Container pbft-node3 Starting 
+ Container pbft-node1 Started 
+ Container pbft-node2 Started 
+ Container pbft-node0 Started 
+ Container pbft-node3 Started 
+ Container pbft-gateway Starting 
+ Container pbft-gateway Started 
+Waiting for replicas and gateway health...
+PBFT Docker cluster is healthy!
+{"status":"ok","connected_replicas":4,"n":4,"f":1}
 ========================================
    CLASSICAL PBFT BENCHMARK
 ========================================
@@ -20,11 +213,11 @@ Mode:        latency
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 0.88s | Success: 600/600 (100.0%) | TPS: 679.95
-Latency (ms): avg=1.465 p50=1.328 p95=1.881 p99=2.344 max=43.020
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054348_summary.json
+Completed 600 requests in 0.90s | Success: 600/600 (100.0%) | TPS: 666.70
+Latency (ms): avg=1.494 p50=1.441 p95=1.914 p99=2.263 max=8.928
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055904.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055904.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055904_summary.json
 
 ========================================
    CLASSICAL PBFT BENCHMARK
@@ -35,25 +228,194 @@ Mode:        sweep
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 0.83s | Success: 600/600 (100.0%) | TPS: 722.03
-Latency (ms): avg=1.379 p50=1.338 p95=1.749 p99=2.198 max=3.728
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_054349_summary.json
+Completed 600 requests in 0.90s | Success: 600/600 (100.0%) | TPS: 664.71
+Latency (ms): avg=1.498 p50=1.451 p95=1.900 p99=2.151 max=3.361
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055905.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055905.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n4_f1_c1_20261220_055905_summary.json
 
-Stopped local PBFT cluster.
+ Container pbft-gateway Stopping 
+ Container pbft-gateway Stopped 
+ Container pbft-gateway Removing 
+ Container pbft-gateway Removed 
+ Container pbft-node0 Stopping 
+ Container pbft-node2 Stopping 
+ Container pbft-node1 Stopping 
+ Container pbft-node3 Stopping 
+ Container pbft-node0 Stopped 
+ Container pbft-node0 Removing 
+ Container pbft-node0 Removed 
+ Container pbft-node3 Stopped 
+ Container pbft-node3 Removing 
+ Container pbft-node3 Removed 
+ Container pbft-node2 Stopped 
+ Container pbft-node2 Removing 
+ Container pbft-node2 Removed 
+ Container pbft-node1 Stopped 
+ Container pbft-node1 Removing 
+ Container pbft-node1 Removed 
+ Volume pbft_pbft-data-2 Removing 
+ Volume pbft_pbft-data-0 Removing 
+ Volume pbft_pbft-data-3 Removing 
+ Network pbft_pbft-network Removing 
+ Volume pbft_pbft-data-2 Removed 
+ Volume pbft_pbft-data-1 Removing 
+ Volume pbft_pbft-data-3 Removed 
+ Volume pbft_pbft-data-0 Removed 
+ Volume pbft_pbft-data-1 Removed 
+ Network pbft_pbft-network Removed 
 
 ########################################################
   Running PBFT Benchmark Suite for n=7 (f=2)
 ########################################################
-No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Stopping any previous PBFT containers...
+Building pbft-baseline:latest Docker image...
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 780B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#2 DONE 0.3s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.20
+#3 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [builder 1/5] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#5 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 0.0s done
+#5 DONE 0.0s
+
+#6 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 425.34kB done
+#7 DONE 0.0s
+
+#8 [builder 2/5] RUN apk add --no-cache git bash make
+#8 CACHED
+
+#9 [builder 3/5] WORKDIR /app
+#9 CACHED
+
+#10 [builder 4/5] COPY . .
+#10 DONE 0.1s
+
+#11 [builder 5/5] RUN go mod tidy &&     CGO_ENABLED=0 go build -o /app/bin/pbft-node ./cmd/node &&     CGO_ENABLED=0 go build -o /app/bin/pbft-gateway ./cmd/gateway &&     CGO_ENABLED=0 go build -o /app/bin/pbft-benchmark ./cmd/benchmark
+#11 0.211 go: downloading go.etcd.io/bbolt v1.3.11
+#11 0.397 go: downloading golang.org/x/sys v0.4.0
+#11 0.410 go: downloading golang.org/x/sync v0.5.0
+#11 0.410 go: downloading github.com/stretchr/testify v1.8.1
+#11 0.453 go: downloading gopkg.in/yaml.v3 v3.0.1
+#11 0.453 go: downloading github.com/davecgh/go-spew v1.1.1
+#11 0.453 go: downloading github.com/pmezard/go-difflib v1.0.0
+#11 DONE 7.5s
+
+#12 [stage-1 5/7] COPY --from=builder /app/bin/pbft-benchmark /usr/local/bin/pbft-benchmark
+#12 CACHED
+
+#13 [stage-1 6/7] WORKDIR /app
+#13 CACHED
+
+#14 [stage-1 3/7] COPY --from=builder /app/bin/pbft-node /usr/local/bin/pbft-node
+#14 CACHED
+
+#15 [stage-1 2/7] RUN apk add --no-cache bash curl jq
+#15 CACHED
+
+#16 [stage-1 4/7] COPY --from=builder /app/bin/pbft-gateway /usr/local/bin/pbft-gateway
+#16 CACHED
+
+#17 [stage-1 7/7] RUN mkdir -p /app/data /app/configs /app/results
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:76b81d223b6b5e57bacbf0bd919975c9125b8066e01cd2b235bae831f1f46f50 done
+#18 exporting config sha256:98dd13e2f6c643bae96a183f70e8a5af2bed623e2d6f502bf54d43067d7ae4cf done
+#18 exporting attestation manifest sha256:adc85eacfbc6f4461d19c269b1c6aa0c60ce40373db83f7b71bf60d66be9d12d done
+#18 exporting manifest list sha256:1fbfed7aaf633b0e950f393aa1e89658056304ec2829290ebe32035d4834bd81 done
+#18 naming to docker.io/library/pbft-baseline:latest done
+#18 unpacking to docker.io/library/pbft-baseline:latest done
+#18 DONE 0.0s
 Generated PBFT cluster config for n=7 (f=2):
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
-Local PBFT cluster running (n=7, f=2).
-  Gateway: http://127.0.0.1:8080
-  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+Starting PBFT cluster (n=7, f=2)...
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Network pbft_pbft-network Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Network pbft_pbft-network Creating 
+ Volume pbft_pbft-data-4 Creating 
+ Volume pbft_pbft-data-4 Creating 
+ Volume pbft_pbft-data-5 Creating 
+ Volume pbft_pbft-data-5 Creating 
+ Volume pbft_pbft-data-6 Creating 
+ Volume pbft_pbft-data-6 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-4 Created 
+ Volume pbft_pbft-data-4 Created 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-5 Created 
+ Volume pbft_pbft-data-5 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-0 Created 
+ Volume pbft_pbft-data-0 Created 
+ Volume pbft_pbft-data-6 Created 
+ Volume pbft_pbft-data-6 Created 
+ Network pbft_pbft-network Created 
+ Network pbft_pbft-network Created 
+ Container pbft-node1 Creating 
+ Container pbft-node6 Creating 
+ Container pbft-node2 Creating 
+ Container pbft-node0 Creating 
+ Container pbft-node4 Creating 
+ Container pbft-node3 Creating 
+ Container pbft-node5 Creating 
+ Container pbft-node3 Created 
+ Container pbft-node4 Created 
+ Container pbft-node1 Created 
+ Container pbft-node2 Created 
+ Container pbft-node0 Created 
+ Container pbft-node5 Created 
+ Container pbft-node6 Created 
+ Container pbft-gateway Creating 
+ Container pbft-gateway Created 
+ Container pbft-node3 Starting 
+ Container pbft-node1 Starting 
+ Container pbft-node4 Starting 
+ Container pbft-node6 Starting 
+ Container pbft-node5 Starting 
+ Container pbft-node0 Starting 
+ Container pbft-node2 Starting 
+ Container pbft-node4 Started 
+ Container pbft-node1 Started 
+ Container pbft-node6 Started 
+ Container pbft-node3 Started 
+ Container pbft-node2 Started 
+ Container pbft-node5 Started 
+ Container pbft-node0 Started 
+ Container pbft-gateway Starting 
+ Container pbft-gateway Started 
+Waiting for replicas and gateway health...
+PBFT Docker cluster is healthy!
+{"status":"ok","connected_replicas":7,"n":7,"f":2}
 ========================================
    CLASSICAL PBFT BENCHMARK
 ========================================
@@ -63,11 +425,11 @@ Mode:        latency
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 0.98s | Success: 600/600 (100.0%) | TPS: 609.40
-Latency (ms): avg=1.633 p50=1.507 p95=1.876 p99=2.502 max=15.396
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054352_summary.json
+Completed 600 requests in 1.06s | Success: 600/600 (100.0%) | TPS: 564.20
+Latency (ms): avg=1.765 p50=1.711 p95=2.150 p99=2.444 max=8.366
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055918.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055918.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055918_summary.json
 
 ========================================
    CLASSICAL PBFT BENCHMARK
@@ -78,25 +440,242 @@ Mode:        sweep
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 0.94s | Success: 600/600 (100.0%) | TPS: 637.41
-Latency (ms): avg=1.560 p50=1.519 p95=1.876 p99=2.117 max=3.875
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_054353_summary.json
+Completed 600 requests in 1.10s | Success: 600/600 (100.0%) | TPS: 547.01
+Latency (ms): avg=1.821 p50=1.769 p95=2.214 p99=2.461 max=3.791
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055919.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055919.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n7_f2_c1_20261220_055919_summary.json
 
-Stopped local PBFT cluster.
+ Container pbft-gateway Stopping 
+ Container pbft-gateway Stopped 
+ Container pbft-gateway Removing 
+ Container pbft-gateway Removed 
+ Container pbft-node5 Stopping 
+ Container pbft-node2 Stopping 
+ Container pbft-node1 Stopping 
+ Container pbft-node3 Stopping 
+ Container pbft-node0 Stopping 
+ Container pbft-node6 Stopping 
+ Container pbft-node4 Stopping 
+ Container pbft-node0 Stopped 
+ Container pbft-node0 Removing 
+ Container pbft-node0 Removed 
+ Container pbft-node3 Stopped 
+ Container pbft-node3 Removing 
+ Container pbft-node3 Removed 
+ Container pbft-node1 Stopped 
+ Container pbft-node1 Removing 
+ Container pbft-node1 Removed 
+ Container pbft-node5 Stopped 
+ Container pbft-node5 Removing 
+ Container pbft-node5 Removed 
+ Container pbft-node4 Stopped 
+ Container pbft-node4 Removing 
+ Container pbft-node4 Removed 
+ Container pbft-node6 Stopped 
+ Container pbft-node6 Removing 
+ Container pbft-node6 Removed 
+ Container pbft-node2 Stopped 
+ Container pbft-node2 Removing 
+ Container pbft-node2 Removed 
+ Volume pbft_pbft-data-3 Removing 
+ Volume pbft_pbft-data-0 Removing 
+ Volume pbft_pbft-data-6 Removing 
+ Volume pbft_pbft-data-2 Removing 
+ Volume pbft_pbft-data-1 Removing 
+ Volume pbft_pbft-data-5 Removing 
+ Volume pbft_pbft-data-4 Removing 
+ Network pbft_pbft-network Removing 
+ Volume pbft_pbft-data-0 Removed 
+ Volume pbft_pbft-data-3 Removed 
+ Volume pbft_pbft-data-1 Removed 
+ Volume pbft_pbft-data-4 Removed 
+ Volume pbft_pbft-data-6 Removed 
+ Volume pbft_pbft-data-2 Removed 
+ Volume pbft_pbft-data-5 Removed 
+ Network pbft_pbft-network Removed 
 
 ########################################################
   Running PBFT Benchmark Suite for n=10 (f=3)
 ########################################################
-No local PID file found at /home/maulidi/Thesis-Extension/baselines/pbft/data/pids.
+Stopping any previous PBFT containers...
+Building pbft-baseline:latest Docker image...
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 780B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.20
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/golang:1.24-alpine
+#3 DONE 0.3s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.20
+#2 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [builder 1/5] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#5 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 0.0s done
+#5 DONE 0.0s
+
+#6 [stage-1 1/7] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 437.46kB 0.0s done
+#7 DONE 0.0s
+
+#8 [builder 2/5] RUN apk add --no-cache git bash make
+#8 CACHED
+
+#9 [builder 3/5] WORKDIR /app
+#9 CACHED
+
+#10 [builder 4/5] COPY . .
+#10 DONE 0.1s
+
+#11 [builder 5/5] RUN go mod tidy &&     CGO_ENABLED=0 go build -o /app/bin/pbft-node ./cmd/node &&     CGO_ENABLED=0 go build -o /app/bin/pbft-gateway ./cmd/gateway &&     CGO_ENABLED=0 go build -o /app/bin/pbft-benchmark ./cmd/benchmark
+#11 0.187 go: downloading go.etcd.io/bbolt v1.3.11
+#11 0.386 go: downloading golang.org/x/sys v0.4.0
+#11 0.400 go: downloading golang.org/x/sync v0.5.0
+#11 0.401 go: downloading github.com/stretchr/testify v1.8.1
+#11 0.503 go: downloading gopkg.in/yaml.v3 v3.0.1
+#11 0.503 go: downloading github.com/pmezard/go-difflib v1.0.0
+#11 0.503 go: downloading github.com/davecgh/go-spew v1.1.1
+#11 DONE 7.0s
+
+#12 [stage-1 3/7] COPY --from=builder /app/bin/pbft-node /usr/local/bin/pbft-node
+#12 CACHED
+
+#13 [stage-1 6/7] WORKDIR /app
+#13 CACHED
+
+#14 [stage-1 2/7] RUN apk add --no-cache bash curl jq
+#14 CACHED
+
+#15 [stage-1 4/7] COPY --from=builder /app/bin/pbft-gateway /usr/local/bin/pbft-gateway
+#15 CACHED
+
+#16 [stage-1 5/7] COPY --from=builder /app/bin/pbft-benchmark /usr/local/bin/pbft-benchmark
+#16 CACHED
+
+#17 [stage-1 7/7] RUN mkdir -p /app/data /app/configs /app/results
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:76b81d223b6b5e57bacbf0bd919975c9125b8066e01cd2b235bae831f1f46f50 done
+#18 exporting config sha256:98dd13e2f6c643bae96a183f70e8a5af2bed623e2d6f502bf54d43067d7ae4cf done
+#18 exporting attestation manifest sha256:f3a0a8b96e03f528c0834d8a45755d7ff0112f752faaeeff894793a195a6f87c done
+#18 exporting manifest list sha256:d76ad653c156b2b96f21d421b7f04206fd79587e0a4677c0d3578cfa3d17ef01 done
+#18 naming to docker.io/library/pbft-baseline:latest done
+#18 unpacking to docker.io/library/pbft-baseline:latest done
+#18 DONE 0.0s
 Generated PBFT cluster config for n=10 (f=3):
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.docker.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/configs/cluster.host.json
   - /home/maulidi/Thesis-Extension/baselines/pbft/docker-compose.yml
-Local PBFT cluster running (n=10, f=3).
-  Gateway: http://127.0.0.1:8080
-  Logs:    /home/maulidi/Thesis-Extension/baselines/pbft/data/logs/
+Starting PBFT cluster (n=10, f=3)...
+ Network pbft_pbft-network Creating 
+ Network pbft_pbft-network Creating 
+ Volume pbft_pbft-data-9 Creating 
+ Volume pbft_pbft-data-9 Creating 
+ Volume pbft_pbft-data-4 Creating 
+ Volume pbft_pbft-data-4 Creating 
+ Volume pbft_pbft-data-6 Creating 
+ Volume pbft_pbft-data-6 Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Volume pbft_pbft-data-1 Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-2 Creating 
+ Volume pbft_pbft-data-7 Creating 
+ Volume pbft_pbft-data-3 Creating 
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-0 Creating 
+ Volume pbft_pbft-data-7 Creating 
+ Volume pbft_pbft-data-8 Creating 
+ Volume pbft_pbft-data-8 Creating 
+ Volume pbft_pbft-data-5 Creating 
+ Volume pbft_pbft-data-5 Creating 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-1 Created 
+ Volume pbft_pbft-data-9 Created 
+ Volume pbft_pbft-data-9 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-2 Created 
+ Volume pbft_pbft-data-4 Created 
+ Volume pbft_pbft-data-4 Created 
+ Volume pbft_pbft-data-8 Created 
+ Volume pbft_pbft-data-8 Created 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-3 Created 
+ Volume pbft_pbft-data-6 Created 
+ Volume pbft_pbft-data-6 Created 
+ Volume pbft_pbft-data-5 Created 
+ Volume pbft_pbft-data-5 Created 
+ Volume pbft_pbft-data-0 Created 
+ Volume pbft_pbft-data-0 Created 
+ Volume pbft_pbft-data-7 Created 
+ Volume pbft_pbft-data-7 Created 
+ Network pbft_pbft-network Created 
+ Network pbft_pbft-network Created 
+ Container pbft-node9 Creating 
+ Container pbft-node3 Creating 
+ Container pbft-node1 Creating 
+ Container pbft-node2 Creating 
+ Container pbft-node0 Creating 
+ Container pbft-node8 Creating 
+ Container pbft-node5 Creating 
+ Container pbft-node7 Creating 
+ Container pbft-node4 Creating 
+ Container pbft-node6 Creating 
+ Container pbft-node6 Created 
+ Container pbft-node9 Created 
+ Container pbft-node1 Created 
+ Container pbft-node5 Created 
+ Container pbft-node7 Created 
+ Container pbft-node8 Created 
+ Container pbft-node2 Created 
+ Container pbft-node4 Created 
+ Container pbft-node3 Created 
+ Container pbft-node0 Created 
+ Container pbft-gateway Creating 
+ Container pbft-gateway Created 
+ Container pbft-node1 Starting 
+ Container pbft-node5 Starting 
+ Container pbft-node9 Starting 
+ Container pbft-node2 Starting 
+ Container pbft-node0 Starting 
+ Container pbft-node3 Starting 
+ Container pbft-node8 Starting 
+ Container pbft-node4 Starting 
+ Container pbft-node7 Starting 
+ Container pbft-node6 Starting 
+ Container pbft-node1 Started 
+ Container pbft-node5 Started 
+ Container pbft-node3 Started 
+ Container pbft-node0 Started 
+ Container pbft-node8 Started 
+ Container pbft-node7 Started 
+ Container pbft-node9 Started 
+ Container pbft-node4 Started 
+ Container pbft-node2 Started 
+ Container pbft-node6 Started 
+ Container pbft-gateway Starting 
+ Container pbft-gateway Started 
+Waiting for replicas and gateway health...
+PBFT Docker cluster is healthy!
+{"status":"ok","connected_replicas":10,"n":10,"f":3}
 ========================================
    CLASSICAL PBFT BENCHMARK
 ========================================
@@ -106,11 +685,11 @@ Mode:        latency
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 1.10s | Success: 600/600 (100.0%) | TPS: 547.27
-Latency (ms): avg=1.818 p50=1.711 p95=2.123 p99=2.755 max=10.385
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054355_summary.json
+Completed 600 requests in 1.21s | Success: 600/600 (100.0%) | TPS: 495.10
+Latency (ms): avg=2.010 p50=1.914 p95=2.440 p99=2.716 max=10.911
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055933.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055933.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055933_summary.json
 
 ========================================
    CLASSICAL PBFT BENCHMARK
@@ -121,32 +700,97 @@ Mode:        sweep
 Iterations:  100 workflows (600 PBFT consensus requests)
 Concurrency: 1 clients
 ========================================
-Completed 600 requests in 1.06s | Success: 600/600 (100.0%) | TPS: 565.79
-Latency (ms): avg=1.758 p50=1.700 p95=2.086 p99=2.410 max=4.318
-Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356.csv
-Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356.json
-Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_054356_summary.json
+Completed 600 requests in 1.22s | Success: 600/600 (100.0%) | TPS: 493.82
+Latency (ms): avg=2.016 p50=1.934 p95=2.471 p99=2.746 max=4.147
+Saved CSV:     /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055934.csv
+Saved JSON:    /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055934.json
+Saved Summary: /home/maulidi/Thesis-Extension/baselines/pbft/results/pbft_n10_f3_c1_20261220_055934_summary.json
 
-Stopped local PBFT cluster.
+ Container pbft-gateway Stopping 
+ Container pbft-gateway Stopped 
+ Container pbft-gateway Removing 
+ Container pbft-gateway Removed 
+ Container pbft-node8 Stopping 
+ Container pbft-node2 Stopping 
+ Container pbft-node6 Stopping 
+ Container pbft-node9 Stopping 
+ Container pbft-node4 Stopping 
+ Container pbft-node0 Stopping 
+ Container pbft-node7 Stopping 
+ Container pbft-node3 Stopping 
+ Container pbft-node1 Stopping 
+ Container pbft-node5 Stopping 
+ Container pbft-node9 Stopped 
+ Container pbft-node9 Removing 
+ Container pbft-node9 Removed 
+ Container pbft-node4 Stopped 
+ Container pbft-node4 Removing 
+ Container pbft-node4 Removed 
+ Container pbft-node0 Stopped 
+ Container pbft-node0 Removing 
+ Container pbft-node0 Removed 
+ Container pbft-node8 Stopped 
+ Container pbft-node8 Removing 
+ Container pbft-node8 Removed 
+ Container pbft-node7 Stopped 
+ Container pbft-node7 Removing 
+ Container pbft-node7 Removed 
+ Container pbft-node1 Stopped 
+ Container pbft-node1 Removing 
+ Container pbft-node1 Removed 
+ Container pbft-node5 Stopped 
+ Container pbft-node5 Removing 
+ Container pbft-node5 Removed 
+ Container pbft-node6 Stopped 
+ Container pbft-node6 Removing 
+ Container pbft-node6 Removed 
+ Container pbft-node2 Stopped 
+ Container pbft-node2 Removing 
+ Container pbft-node2 Removed 
+ Container pbft-node3 Stopped 
+ Container pbft-node3 Removing 
+ Container pbft-node3 Removed 
+ Volume pbft_pbft-data-5 Removing 
+ Volume pbft_pbft-data-1 Removing 
+ Volume pbft_pbft-data-6 Removing 
+ Volume pbft_pbft-data-9 Removing 
+ Volume pbft_pbft-data-2 Removing 
+ Volume pbft_pbft-data-3 Removing 
+ Volume pbft_pbft-data-0 Removing 
+ Volume pbft_pbft-data-4 Removing 
+ Network pbft_pbft-network Removing 
+ Volume pbft_pbft-data-7 Removing 
+ Volume pbft_pbft-data-8 Removing 
+ Volume pbft_pbft-data-5 Removed 
+ Volume pbft_pbft-data-1 Removed 
+ Volume pbft_pbft-data-3 Removed 
+ Volume pbft_pbft-data-2 Removed 
+ Volume pbft_pbft-data-0 Removed 
+ Volume pbft_pbft-data-7 Removed 
+ Volume pbft_pbft-data-9 Removed 
+ Volume pbft_pbft-data-6 Removed 
+ Volume pbft_pbft-data-4 Removed 
+ Volume pbft_pbft-data-8 Removed 
+ Network pbft_pbft-network Removed 
 
 All PBFT benchmarks complete. Results saved in /home/maulidi/Thesis-Extension/baselines/pbft/results/
-total 1.3M
--rw-rw-r-- 1 maulidi maulidi 6.7K Dec 20 05:43 pbft_latency_bench.log
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356.json
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356_summary.json
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n10_f3_c1_20261220_054356.csv
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355.csv
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355.json
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n10_f3_c1_20261220_054355_summary.json
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353.json
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353_summary.json
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n7_f2_c1_20261220_054353.csv
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352_summary.json
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352.csv
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n7_f2_c1_20261220_054352.json
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349.json
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349_summary.json
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n4_f1_c1_20261220_054349.csv
--rw-rw-r-- 1 maulidi maulidi  54K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348.csv
--rw-r--r-- 1 maulidi maulidi 143K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348.json
--rw-r--r-- 1 maulidi maulidi 1.1K Dec 20 05:43 pbft_n4_f1_c1_20261220_054348_summary.json
+total 2.5M
+-rw-rw-r-- 1 maulidi maulidi  31K Dec 20 05:59 pbft_latency_bench.log
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n10_f3_c1_20261220_055934_summary.json
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n10_f3_c1_20261220_055934.csv
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n10_f3_c1_20261220_055934.json
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n10_f3_c1_20261220_055933.csv
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n10_f3_c1_20261220_055933.json
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n10_f3_c1_20261220_055933_summary.json
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n7_f2_c1_20261220_055919.csv
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n7_f2_c1_20261220_055919.json
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n7_f2_c1_20261220_055919_summary.json
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n7_f2_c1_20261220_055918.json
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n7_f2_c1_20261220_055918_summary.json
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n7_f2_c1_20261220_055918.csv
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n4_f1_c1_20261220_055905.csv
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n4_f1_c1_20261220_055905.json
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n4_f1_c1_20261220_055905_summary.json
+-rw-rw-r-- 1 maulidi docker   54K Dec 20 05:59 pbft_n4_f1_c1_20261220_055904.csv
+-rw-r--r-- 1 maulidi docker  143K Dec 20 05:59 pbft_n4_f1_c1_20261220_055904.json
+-rw-r--r-- 1 maulidi docker  1.1K Dec 20 05:59 pbft_n4_f1_c1_20261220_055904_summary.json

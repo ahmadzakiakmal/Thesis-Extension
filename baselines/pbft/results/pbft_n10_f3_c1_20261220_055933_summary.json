@@ -1,0 +1,47 @@
+{
+  "baseline": "pbft",
+  "mode": "latency",
+  "n_nodes": 10,
+  "f_faults": 3,
+  "concurrency": 1,
+  "total_requests": 600,
+  "successful_requests": 600,
+  "failed_requests": 0,
+  "success_rate_pct": 100,
+  "elapsed_seconds": 1.212,
+  "throughput_tps": 495.098,
+  "avg_latency_ms": 2.01,
+  "min_latency_ms": 1.674,
+  "p50_latency_ms": 1.914,
+  "p95_latency_ms": 2.44,
+  "p99_latency_ms": 2.716,
+  "max_latency_ms": 10.911,
+  "replica0_status": {
+    "replica_id": 0,
+    "name": "pbft-node0",
+    "n": 10,
+    "f": 3,
+    "view": 0,
+    "is_primary": true,
+    "next_seq": 601,
+    "last_exec_seq": 600,
+    "low_watermark": 600,
+    "in_view_change": false,
+    "network": {
+      "bytes_sent": 4561269,
+      "bytes_recv": 2852390,
+      "messages_sent": 11454,
+      "messages_recv": 11459
+    },
+    "storage": {
+      "logical_state_bytes": 300642,
+      "disk_bytes": 1048576,
+      "session_bytes": 113521,
+      "package_bytes": 807,
+      "tx_log_bytes": 186314,
+      "session_count": 100,
+      "package_count": 2,
+      "tx_log_count": 600
+    }
+  }
+}

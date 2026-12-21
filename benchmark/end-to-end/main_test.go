@@ -1,0 +1,189 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestSummarizeCountsOnlyCommittedWorkflowsForLatencyAndThroughput(t *testing.T) {
+	rows := []workflowRecord{
+		{Success: true, EndToEndLatencyMs: 100},
+		{Success: false, EndToEndLatencyMs: 900},
+		{Success: true, EndToEndLatencyMs: 300},
+	}
+
+	got := summarize("pbft", 4, 1, 0, 0, 0, 2, rows, 2*time.Second)
+	if got.RequestedWorkflows != 3 || got.CommittedWorkflows != 2 || got.FailedWorkflows != 1 {
+		t.Fatalf("unexpected workflow counts: %+v", got)
+	}
+	if got.CommittedThroughputPerSec != 1 {
+		t.Fatalf("committed throughput = %v, want 1 workflow/s", got.CommittedThroughputPerSec)
+	}
+	if got.AvgEndToEndLatencyMs != 200 || got.P50EndToEndLatencyMs != 100 || got.P95EndToEndLatencyMs != 300 {
+		t.Fatalf("unexpected successful workflow latency stats: %+v", got)
+	}
+}
+
+func TestParseBaseURL(t *testing.T) {
+	got, err := parseBaseURL("http://127.0.0.1:8080/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "http://127.0.0.1:8080" {
+		t.Fatalf("base URL = %q", got)
+	}
+	if _, err := parseBaseURL("127.0.0.1:8080"); err == nil {
+		t.Fatal("expected a relative URL to be rejected")
+	}
+}
+
+func TestProposedSummaryKeepsL2SettlementAndTotalMetricsSeparate(t *testing.T) {
+	rows := []workflowRecord{
+		{Success: true, EndToEndLatencyMs: 140, L2ExecutionMs: 90, L1SettlementMs: 50},
+		{Success: true, EndToEndLatencyMs: 200, L2ExecutionMs: 120, L1SettlementMs: 80},
+		{Success: false, EndToEndLatencyMs: 500, L2ExecutionMs: 400, L1SettlementMs: 100},
+	}
+
+	got := summarize("proposed", 4, 1, 2, 0, 0, 1, rows, 2*time.Second)
+	if got.NumShards != 2 || got.Nodes != 4 || got.Faults != 1 {
+		t.Fatalf("unexpected proposed topology metadata: %+v", got)
+	}
+	if got.AvgEndToEndLatencyMs != 170 || got.AvgL2ExecutionLatencyMs != 105 || got.AvgL1SettlementLatencyMs != 65 {
+		t.Fatalf("phase and full-workflow metrics were not kept separate: %+v", got)
+	}
+}
+
+func TestRunWorkflowSendsTheSixHTTPRequestsInOrder(t *testing.T) {
+	wantPaths := []string{
+		"/session/start",
+		"/session/SES-test/scan",
+		"/session/SES-test/validate",
+		"/session/SES-test/qc",
+		"/session/SES-test/label",
+		"/session/SES-test/commit",
+	}
+	gotPaths := make([]string, 0, len(wantPaths))
+	gotRequestIDs := make([]string, 0, len(wantPaths))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("method = %q, want POST", r.Method)
+		}
+		gotPaths = append(gotPaths, r.URL.Path)
+		gotRequestIDs = append(gotRequestIDs, r.Header.Get("X-Request-ID"))
+		if r.Header.Get("X-Client-ID") != "bench-worker" {
+			t.Errorf("unexpected X-Client-ID %q", r.Header.Get("X-Client-ID"))
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/session/start":
+			fmt.Fprint(w, `{"session_id":"SES-test"}`)
+		case "/session/SES-test/commit":
+			fmt.Fprint(w, `{"tx_hash":"tx-test","block_height":7}`)
+		default:
+			fmt.Fprint(w, `{"message":"ok"}`)
+		}
+	}))
+	defer server.Close()
+
+	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	if !output.Workflow.Success {
+		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+	if output.Workflow.CommitTxHash != "tx-test" || output.Workflow.CommitBlockHeight != 7 {
+		t.Fatalf("unexpected commit details: %+v", output.Workflow)
+	}
+	if len(output.Steps) != len(wantPaths) {
+		t.Fatalf("recorded %d steps, want %d", len(output.Steps), len(wantPaths))
+	}
+	if !reflect.DeepEqual(gotPaths, wantPaths) {
+		t.Fatalf("request paths = %#v, want %#v", gotPaths, wantPaths)
+	}
+	seenIDs := make(map[string]bool, len(gotRequestIDs))
+	for _, requestID := range gotRequestIDs {
+		if requestID == "" || seenIDs[requestID] || !strings.HasPrefix(requestID, "run-w000001-") {
+			t.Fatalf("invalid or duplicate request ID %q", requestID)
+		}
+		seenIDs[requestID] = true
+	}
+}
+
+func TestRunWorkflowDoesNotCountUncommittedResponseAsSuccess(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/session/start" {
+			fmt.Fprint(w, `{"session_id":"SES-test"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/commit") {
+			fmt.Fprint(w, `{"tx_hash":"","block_height":0}`)
+			return
+		}
+		fmt.Fprint(w, `{}`)
+	}))
+	defer server.Close()
+
+	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	if output.Workflow.Success {
+		t.Fatal("workflow with no commit proof was counted as successful")
+	}
+	if !strings.Contains(output.Workflow.Error, "does not contain a committed") {
+		t.Fatalf("unexpected error: %s", output.Workflow.Error)
+	}
+}
+
+func TestProposedWorkflowReportsL2AndL1PhaseLatencies(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/session/start" {
+			fmt.Fprint(w, `{"session_id":"SES-proposed"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/commit") {
+			fmt.Fprint(w, `{"tx_hash":"tx-proposed","block_height":8,"status":"committed"}`)
+			return
+		}
+		fmt.Fprint(w, `{}`)
+	}))
+	defer server.Close()
+
+	output := runWorkflow(server.Client(), server.URL, "proposed", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	if !output.Workflow.Success {
+		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+	if output.Workflow.L2ExecutionMs > output.Workflow.EndToEndLatencyMs {
+		t.Fatalf("L2 phase exceeds full workflow latency: %+v", output.Workflow)
+	}
+	if output.Workflow.L1SettlementMs < output.Steps[len(output.Steps)-1].LatencyMs {
+		t.Fatalf("L1 settlement latency should include the final commit request: %+v", output.Workflow)
+	}
+}
+
+func TestSharPerRequestsSelectConfiguredShard(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Shard-ID") != "2" {
+			t.Errorf("X-Shard-ID = %q, want 2", r.Header.Get("X-Shard-ID"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/session/start" {
+			fmt.Fprint(w, `{"session_id":"SES-sharper"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/commit") {
+			fmt.Fprint(w, `{"tx_hash":"tx-sharper","block_height":9}`)
+			return
+		}
+		fmt.Fprint(w, `{}`)
+	}))
+	defer server.Close()
+
+	output := runWorkflow(server.Client(), server.URL, "sharper", 2, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	if !output.Workflow.Success {
+		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+}

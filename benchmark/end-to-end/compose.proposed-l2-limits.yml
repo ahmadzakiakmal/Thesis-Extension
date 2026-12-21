@@ -1,0 +1,21 @@
+x-benchmark-limits: &benchmark-limits
+  cpus: ${E2E_CPUS:-1.0}
+  mem_limit: ${E2E_MEMORY:-1g}
+
+services:
+  l2-shard-a:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l2-shard-a
+  l2-postgres-a:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l2-postgres-a
+  l2-shard-b:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l2-shard-b
+  l2-postgres-b:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l2-postgres-b
+
+networks:
+  layer-1_l1-network:
+    name: ${E2E_L1_NETWORK:-e2e-l1_l1-network}

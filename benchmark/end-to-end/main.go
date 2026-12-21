@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -31,6 +32,7 @@ type gatewayHealth struct {
 
 type workflowRecord struct {
 	Baseline          string  `json:"baseline"`
+	L2ShardID         string  `json:"l2_shard_id,omitempty"`
 	RunID             string  `json:"run_id"`
 	WorkflowID        string  `json:"workflow_id"`
 	ClientID          string  `json:"client_id"`
@@ -92,6 +94,11 @@ type workflowOutput struct {
 	Steps    []stepRecord
 }
 
+type proposedTarget struct {
+	BaseURL     string
+	ClientGroup string
+}
+
 func main() {
 	methodFlag := flag.String("method", "pbft", "System to benchmark: pbft, sharper, or proposed")
 	baseURLFlag := flag.String("url", "http://127.0.0.1:8080", "HTTP endpoint base URL")
@@ -131,6 +138,20 @@ func main() {
 	baseURL, err := parseBaseURL(*baseURLFlag)
 	if err != nil {
 		fatalf("invalid -url: %v", err)
+	}
+	var proposedTargets []proposedTarget
+	if method == "proposed" {
+		if *shardCount < 0 || *shardCount > 16 {
+			fatalf("-shards must be between 0 and 16")
+		}
+		proposedTargets = make([]proposedTarget, 0, *shardCount)
+		for shardIndex := 0; shardIndex < *shardCount; shardIndex++ {
+			target, err := proposedShardTarget(baseURL, shardIndex)
+			if err != nil {
+				fatalf("cannot configure proposed shard %d: %v", shardIndex, err)
+			}
+			proposedTargets = append(proposedTargets, target)
+		}
 	}
 
 	transport := &http.Transport{
@@ -211,11 +232,19 @@ func main() {
 			defer wg.Done()
 			clientID := fmt.Sprintf("bench-%s-worker-%04d", method, workerID)
 			for workflowNumber := range jobs {
+				workflowURL := baseURL
+				clientGroup := ""
+				if len(proposedTargets) > 0 {
+					target := proposedTargets[(workflowNumber-1)%len(proposedTargets)]
+					workflowURL = target.BaseURL
+					clientGroup = target.ClientGroup
+				}
 				outputs <- runWorkflow(
 					httpClient,
-					baseURL,
+					workflowURL,
 					method,
 					*shardID,
+					clientGroup,
 					runID,
 					workflowNumber,
 					clientID,
@@ -287,6 +316,30 @@ func parseBaseURL(raw string) (string, error) {
 	return strings.TrimRight(u.String(), "/"), nil
 }
 
+func proposedShardTarget(baseURL string, shardIndex int) (proposedTarget, error) {
+	if shardIndex < 0 || shardIndex >= 16 {
+		return proposedTarget{}, errors.New("shard index must be between 0 and 15")
+	}
+	u, err := url.Parse(baseURL)
+	if err != nil {
+		return proposedTarget{}, err
+	}
+	if u.Port() == "" {
+		return proposedTarget{}, errors.New("proposed shard URLs must include a base port")
+	}
+	basePort, err := strconv.Atoi(u.Port())
+	if err != nil || basePort < 1 || basePort+shardIndex > 65535 {
+		return proposedTarget{}, errors.New("proposed shard URL has an invalid base port")
+	}
+	u.Host = net.JoinHostPort(u.Hostname(), strconv.Itoa(basePort+shardIndex))
+	u.RawQuery = ""
+	u.Fragment = ""
+	return proposedTarget{
+		BaseURL:     strings.TrimRight(u.String(), "/"),
+		ClientGroup: fmt.Sprintf("group-%c", 'a'+shardIndex),
+	}, nil
+}
+
 func checkGateway(client *http.Client, baseURL, method string) (gatewayHealth, error) {
 	var health gatewayHealth
 	path := "/health"
@@ -324,6 +377,7 @@ func runWorkflow(
 	baseURL string,
 	method string,
 	shardID int,
+	clientGroup string,
 	runID string,
 	workflowNumber int,
 	clientID string,
@@ -336,6 +390,7 @@ func runWorkflow(
 	started := time.Now()
 	record := workflowRecord{
 		Baseline:   method,
+		L2ShardID:  strings.Replace(clientGroup, "group-", "shard-", 1),
 		RunID:      runID,
 		WorkflowID: workflowID,
 		ClientID:   clientID,
@@ -354,7 +409,7 @@ func runWorkflow(
 	}
 	request := func(stepName, key, httpMethod, path, body string) ([]byte, float64, error) {
 		reqID := fmt.Sprintf("%s-%s", workflowID, key)
-		status, responseBody, latency, err := doRequest(client, baseURL, httpMethod, path, body, clientID, reqID, method, shardID)
+		status, responseBody, latency, err := doRequest(client, baseURL, httpMethod, path, body, clientID, reqID, method, shardID, clientGroup)
 		row := stepRecord{
 			Baseline:   method,
 			WorkflowID: workflowID,
@@ -422,7 +477,7 @@ func runWorkflow(
 	return finish(true, nil)
 }
 
-func doRequest(client *http.Client, baseURL, httpMethod, path, body, clientID, requestID, baseline string, shardID int) (int, []byte, float64, error) {
+func doRequest(client *http.Client, baseURL, httpMethod, path, body, clientID, requestID, baseline string, shardID int, clientGroup string) (int, []byte, float64, error) {
 	req, err := http.NewRequest(httpMethod, baseURL+path, strings.NewReader(body))
 	if err != nil {
 		return 0, nil, 0, err
@@ -433,6 +488,9 @@ func doRequest(client *http.Client, baseURL, httpMethod, path, body, clientID, r
 	req.Header.Set("X-Request-ID", requestID)
 	if baseline == "sharper" {
 		req.Header.Set("X-Shard-ID", strconv.Itoa(shardID))
+	}
+	if baseline == "proposed" && clientGroup != "" {
+		req.Header.Set("X-Client-Group", clientGroup)
 	}
 
 	start := time.Now()
@@ -547,12 +605,12 @@ func writeWorkflowsCSV(path string, rows []workflowRecord) error {
 	defer file.Close()
 	w := csv.NewWriter(file)
 	defer w.Flush()
-	if err := w.Write([]string{"baseline", "run_id", "workflow_id", "client_id", "started_at", "completed_at", "success", "initial_request_to_final_commit_ms", "l2_execution_latency_ms", "l1_settlement_latency_ms", "commit_block_height", "commit_tx_hash", "error"}); err != nil {
+	if err := w.Write([]string{"baseline", "l2_shard_id", "run_id", "workflow_id", "client_id", "started_at", "completed_at", "success", "initial_request_to_final_commit_ms", "l2_execution_latency_ms", "l1_settlement_latency_ms", "commit_block_height", "commit_tx_hash", "error"}); err != nil {
 		return err
 	}
 	for _, row := range rows {
 		if err := w.Write([]string{
-			row.Baseline, row.RunID, row.WorkflowID, row.ClientID, row.StartedAt, row.CompletedAt,
+			row.Baseline, row.L2ShardID, row.RunID, row.WorkflowID, row.ClientID, row.StartedAt, row.CompletedAt,
 			strconv.FormatBool(row.Success), strconv.FormatFloat(row.EndToEndLatencyMs, 'f', 3, 64),
 			strconv.FormatFloat(row.L2ExecutionMs, 'f', 3, 64), strconv.FormatFloat(row.L1SettlementMs, 'f', 3, 64),
 			strconv.FormatInt(row.CommitBlockHeight, 10), row.CommitTxHash, row.Error,

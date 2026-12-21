@@ -42,6 +42,23 @@ func TestParseBaseURL(t *testing.T) {
 	}
 }
 
+func TestProposedShardTargetMapsEachIndexToPortAndClientGroup(t *testing.T) {
+	first, err := proposedShardTarget("http://127.0.0.1:7000", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := proposedShardTarget("http://127.0.0.1:7000", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.BaseURL != "http://127.0.0.1:7000" || first.ClientGroup != "group-a" {
+		t.Fatalf("unexpected first shard target: %+v", first)
+	}
+	if last.BaseURL != "http://127.0.0.1:7005" || last.ClientGroup != "group-f" {
+		t.Fatalf("unexpected sixth shard target: %+v", last)
+	}
+}
+
 func TestProposedSummaryKeepsL2SettlementAndTotalMetricsSeparate(t *testing.T) {
 	rows := []workflowRecord{
 		{Success: true, EndToEndLatencyMs: 140, L2ExecutionMs: 90, L1SettlementMs: 50},
@@ -91,7 +108,7 @@ func TestRunWorkflowSendsTheSixHTTPRequestsInOrder(t *testing.T) {
 	}))
 	defer server.Close()
 
-	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "", "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
 	if !output.Workflow.Success {
 		t.Fatalf("workflow failed: %s", output.Workflow.Error)
 	}
@@ -128,7 +145,7 @@ func TestRunWorkflowDoesNotCountUncommittedResponseAsSuccess(t *testing.T) {
 	}))
 	defer server.Close()
 
-	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	output := runWorkflow(server.Client(), server.URL, "pbft", 0, "", "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
 	if output.Workflow.Success {
 		t.Fatal("workflow with no commit proof was counted as successful")
 	}
@@ -152,7 +169,7 @@ func TestProposedWorkflowReportsL2AndL1PhaseLatencies(t *testing.T) {
 	}))
 	defer server.Close()
 
-	output := runWorkflow(server.Client(), server.URL, "proposed", 0, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	output := runWorkflow(server.Client(), server.URL, "proposed", 0, "", "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
 	if !output.Workflow.Success {
 		t.Fatalf("workflow failed: %s", output.Workflow.Error)
 	}
@@ -182,8 +199,35 @@ func TestSharPerRequestsSelectConfiguredShard(t *testing.T) {
 	}))
 	defer server.Close()
 
-	output := runWorkflow(server.Client(), server.URL, "sharper", 2, "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	output := runWorkflow(server.Client(), server.URL, "sharper", 2, "", "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
 	if !output.Workflow.Success {
 		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+}
+
+func TestProposedWorkflowSendsSelectedClientGroup(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("X-Client-Group"); got != "group-f" {
+			t.Errorf("X-Client-Group = %q, want group-f", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/session/start" {
+			fmt.Fprint(w, `{"session_id":"SES-proposed-six"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/commit") {
+			fmt.Fprint(w, `{"tx_hash":"tx-six","block_height":9}`)
+			return
+		}
+		fmt.Fprint(w, `{}`)
+	}))
+	defer server.Close()
+
+	output := runWorkflow(server.Client(), server.URL, "proposed", 0, "group-f", "run", 6, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
+	if !output.Workflow.Success {
+		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+	if output.Workflow.L2ShardID != "shard-f" {
+		t.Fatalf("recorded L2 shard = %q, want shard-f", output.Workflow.L2ShardID)
 	}
 }

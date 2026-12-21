@@ -42,12 +42,14 @@ Use the same CPU limit, memory limit, workload count, and concurrency for each r
 ```sh
 bash ./run.sh pbft --cpus 1.0 --memory 1g --n 100 --concurrency 1
 bash ./run.sh sharper --cpus 1.0 --memory 1g --n 100 --concurrency 1 --shard-id 0
-bash ./run.sh proposed --cpus 1.0 --memory 1g --n 100 --concurrency 1
+bash ./run.sh proposed --l1-nodes 4 --l2-nodes 6 --cpus 1.0 --memory 1g --n 100 --concurrency 1
 ```
 
-The runner builds the selected method’s Docker images, starts that method’s Compose stack, applies the same per-container resource limits, waits for its HTTP endpoint, runs the benchmark in a Docker container, saves results, and stops the temporary stack. Each method runs sequentially, so the stacks do not compete for host CPU, memory, or ports. Output and container logs are saved under `records/`.
+For the proposed method, `--l1-nodes` and `--l2-nodes` configure the actual generated topology. L1 must have at least four validators. L2 supports one through sixteen shards. The benchmark assigns workflows round-robin across the configured L2 shards, and each workflow stays on its selected shard from start through commit.
 
-Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L2 `7000`, and proposed L1 `5000` through `5003`.
+The runner builds the selected method’s Docker images, generates the proposed L1 and L2 Compose files in the ignored `runtime/` directory, applies the same per-container resource limits to every generated node and PostgreSQL service, waits for all configured HTTP endpoints, runs the benchmark in a Docker container, saves results, and stops the temporary stack. Each method runs sequentially, so the stacks do not compete for host CPU, memory, or ports. Output and container logs are saved under `records/`.
+
+Keep the host ports mapped by the selected Compose file free before a run. For the example 4+6 topology, the main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L2 `7000` through `7005`, and proposed L1 `5000` through `5003`.
 
 The Compose files use `cpus` and `mem_limit`, which apply the equivalent Docker CPU quota and memory limit to every service container. The benchmark container receives explicit `docker run --cpus` and `--memory` flags. `--cpus` and `--memory` accept Docker-compatible values such as `1.5` and `2g`.
 
@@ -57,8 +59,8 @@ Optional workload flags include `--pkg`, `--sig`, and `--timeout`. SharPer accep
 
 ## Results
 
-The runner writes one workflow CSV, one step CSV, a summary JSON, and a container log file per method run. The workflow CSV contains full-workflow latency and, for the proposed system, the L2 and L1 phase times. The step CSV contains HTTP status and request latency for each request. The summary JSON reports committed workflows per second, success rate, and latency percentiles.
+The runner writes one workflow CSV, one step CSV, a summary JSON, and a container log file per method run. The workflow CSV contains full-workflow latency and, for the proposed system, the selected L2 shard and the L2 and L1 phase times. The step CSV contains HTTP status and request latency for each request. The summary JSON reports committed workflows per second, success rate, and latency percentiles.
 
 ## Configuration comparability
 
-The checked-in Docker configurations currently use different topologies. PBFT starts 10 replicas, SharPer starts 3 shards with 4 replicas per shard, and the proposed L1 starts 4 validators with 2 L2 shards and their PostgreSQL containers. The runner applies the same CPU and memory cap to each container and runs only one method at a time. These topology sizes remain part of the experiment and should be reported with the results.
+PBFT starts 10 replicas and SharPer starts 3 shards with 4 replicas per shard. The proposed topology is selected per run. For a 4+6 test, it starts 4 L1 validators and 6 L2 shards with their PostgreSQL containers. The runner applies the same CPU and memory cap to each container and runs only one method at a time. Report the selected node counts with the results.

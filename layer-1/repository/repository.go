@@ -7,6 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ahmadzakiakmal/thesis-extension/layer-1/repository/models"
@@ -139,30 +142,66 @@ func (r *Repository) Migrate() {
 // Seed initializes database with test data
 func (r *Repository) Seed() {
 	// Check if data already exists
-	var shardCount int64
-	r.db.Model(&models.ShardInfo{}).Count(&shardCount)
-	if shardCount > 0 {
+	var existingShardCount int64
+	r.db.Model(&models.ShardInfo{}).Count(&existingShardCount)
+	if existingShardCount > 0 {
 		log.Println("Seed data already exists, skipping...")
 		return
 	}
 
 	log.Println("Seeding database with shard data...")
 
-	// Create shard info (4 shards for testing)
-	shards := []models.ShardInfo{
-		{ShardID: "shard-a", ClientGroup: "group-a", L2NodeID: "l2-node-a", L2Endpoint: "http://l2-shard-a:7000", Status: "active"},
-		{ShardID: "shard-b", ClientGroup: "group-b", L2NodeID: "l2-node-b", L2Endpoint: "http://l2-shard-b:7000", Status: "active"},
-		// {ShardID: "shard-c", ClientGroup: "group-c", L2NodeID: "l2-node-c", L2Endpoint: "http://l2-shard-c:7000", Status: "active"},
-		// {ShardID: "shard-d", ClientGroup: "group-d", L2NodeID: "l2-node-d", L2Endpoint: "http://l2-shard-d:7000", Status: "active"},
-	}
+	shardCount := configuredL2ShardCount()
+	shards := buildShardSeed(shardCount)
 	for _, shard := range shards {
 		if err := r.db.Create(&shard).Error; err != nil {
 			log.Printf("Error creating shard %s: %v", shard.ShardID, err)
 		}
 	}
 
-	// Create cross-shard operators (distribute across 4 shards)
-	operators := []models.Operator{
+	operators := buildOperatorSeed(shardCount)
+	for _, operator := range operators {
+		if err := r.db.Create(&operator).Error; err != nil {
+			log.Printf("Error creating operator %s: %v", operator.ID, err)
+		}
+	}
+
+	log.Printf("Database seeding completed successfully with %d shards", shardCount)
+}
+
+func configuredL2ShardCount() int {
+	const defaultShardCount = 2
+	raw := strings.TrimSpace(os.Getenv("L1_SHARD_COUNT"))
+	if raw == "" {
+		return defaultShardCount
+	}
+
+	count, err := strconv.Atoi(raw)
+	if err != nil || count < 1 || count > 16 {
+		log.Printf("Invalid L1_SHARD_COUNT %q, using default %d", raw, defaultShardCount)
+		return defaultShardCount
+	}
+	return count
+}
+
+func buildShardSeed(count int) []models.ShardInfo {
+	shards := make([]models.ShardInfo, 0, count)
+	for index := 0; index < count; index++ {
+		letter := string(rune('a' + index))
+		shardID := "shard-" + letter
+		shards = append(shards, models.ShardInfo{
+			ShardID:     shardID,
+			ClientGroup: "group-" + letter,
+			L2NodeID:    "l2-node-" + letter,
+			L2Endpoint:  "http://l2-shard-" + letter + ":7000",
+			Status:      "active",
+		})
+	}
+	return shards
+}
+
+func buildOperatorSeed(shardCount int) []models.Operator {
+	operatorTemplates := []models.Operator{
 		{ID: "OPR-001", Name: "John Smith", Role: "Warehouse Manager", AccessLevel: "Admin", ShardID: "shard-a"},
 		{ID: "OPR-002", Name: "Sarah Lee", Role: "Quality Control", AccessLevel: "Standard", ShardID: "shard-a"},
 		{ID: "OPR-003", Name: "Raj Patel", Role: "Logistics Coordinator", AccessLevel: "Standard", ShardID: "shard-b"},
@@ -173,13 +212,25 @@ func (r *Repository) Seed() {
 		{ID: "OPR-008", Name: "Luis Rodriguez", Role: "Inventory Manager", AccessLevel: "Admin", ShardID: "shard-d"},
 	}
 
-	for _, operator := range operators {
-		if err := r.db.Create(&operator).Error; err != nil {
-			log.Printf("Error creating operator %s: %v", operator.ID, err)
+	operators := make([]models.Operator, 0, shardCount*2)
+	for index := 0; index < shardCount*2; index++ {
+		letter := string(rune('a' + index/2))
+		if index < len(operatorTemplates) {
+			operator := operatorTemplates[index]
+			operator.ShardID = "shard-" + letter
+			operators = append(operators, operator)
+			continue
 		}
-	}
 
-	log.Println("Database seeding completed successfully with 4 shards")
+		operators = append(operators, models.Operator{
+			ID:          fmt.Sprintf("OPR-%03d", index+1),
+			Name:        fmt.Sprintf("Warehouse Operator %03d", index+1),
+			Role:        "Standard",
+			AccessLevel: "Standard",
+			ShardID:     "shard-" + letter,
+		})
+	}
+	return operators
 }
 
 // SetupRpcClient configures the RPC client for BFT consensus

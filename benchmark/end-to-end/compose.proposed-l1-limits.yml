@@ -1,0 +1,33 @@
+x-benchmark-limits: &benchmark-limits
+  cpus: ${E2E_CPUS:-1.0}
+  mem_limit: ${E2E_MEMORY:-1g}
+
+services:
+  l1-node0:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-node0
+  l1-node1:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-node1
+  l1-node2:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-node2
+  l1-node3:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-node3
+  l1-postgres0:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-postgres0
+  l1-postgres1:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-postgres1
+  l1-postgres2:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-postgres2
+  l1-postgres3:
+    <<: *benchmark-limits
+    container_name: ${E2E_PREFIX:-e2e}-l1-postgres3
+
+networks:
+  l1-network:
+    name: ${E2E_L1_NETWORK:-e2e-l1_l1-network}

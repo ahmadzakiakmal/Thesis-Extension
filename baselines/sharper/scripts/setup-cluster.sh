@@ -18,7 +18,8 @@ while [[ $# -gt 0 ]]; do
     --client-base) BASE_CLIENT_PORT="$2"; shift 2 ;;
     --http-base) BASE_HTTP_PORT="$2"; shift 2 ;;
     --gateway-port) GATEWAY_PORT="$2"; shift 2 ;;
-    *) echo "Usage: $0 [-s shards] [-n nodes-per-shard] [--p2p-base port] [--client-base port] [--http-base port] [--gateway-port port]" >&2; exit 1 ;;
+    --output-dir) BASE_DIR="$2"; shift 2 ;;
+    *) echo "Usage: $0 [-s shards] [-n nodes-per-shard] [--p2p-base port] [--client-base port] [--http-base port] [--gateway-port port] [--output-dir DIR]" >&2; exit 1 ;;
   esac
 done
 

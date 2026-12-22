@@ -16,8 +16,12 @@ while [[ $# -gt 0 ]]; do
       NODES="$2"
       shift 2
       ;;
+    --output-dir)
+      BASE_DIR="$2"
+      shift 2
+      ;;
     *)
-      echo "Usage: $0 [-n 4|7|10|13|16|19]"
+      echo "Usage: $0 [-n 4|7|10|13|16|19] [--output-dir DIR]"
       exit 1
       ;;
   esac

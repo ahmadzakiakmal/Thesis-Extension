@@ -5,12 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ahmadzakiakmal/thesis-extension/layer-2/repository/models"
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // RepositoryError represents repository layer errors
@@ -53,7 +57,9 @@ func (r *Repository) ConnectDB(dsn string) error {
 		}
 
 		// Seed data
-		r.Seed()
+		if err := r.Seed(); err != nil {
+			return fmt.Errorf("data seeding failed: %w", err)
+		}
 
 		return nil
 	}
@@ -90,13 +96,13 @@ func (r *Repository) Migrate() error {
 }
 
 // Seed initializes database with test data
-func (r *Repository) Seed() {
+func (r *Repository) Seed() error {
 	// Check if data already exists
 	var supplierCount int64
 	r.db.Model(&models.Supplier{}).Count(&supplierCount)
 	if supplierCount > 0 {
-		log.Println("Seed data already exists, skipping...")
-		return
+		log.Println("Seed data already exists, retaining it")
+		return r.seedBenchmarkPackages()
 	}
 
 	log.Println("Seeding database with test data...")
@@ -151,7 +157,60 @@ func (r *Repository) Seed() {
 		r.db.Create(&item)
 	}
 
+	if err := r.seedBenchmarkPackages(); err != nil {
+		return err
+	}
 	log.Println("✓ Database seeding completed")
+	return nil
+}
+
+// seedBenchmarkPackages creates one independent package record per proposed
+// benchmark workflow so concurrent workflows never share mutable package state.
+func (r *Repository) seedBenchmarkPackages() error {
+	rawCount := strings.TrimSpace(os.Getenv("BENCHMARK_PACKAGE_COUNT"))
+	if rawCount == "" || rawCount == "0" {
+		return nil
+	}
+	count, err := strconv.Atoi(rawCount)
+	if err != nil || count < 0 || count > 1000000 {
+		return fmt.Errorf("invalid BENCHMARK_PACKAGE_COUNT %q", rawCount)
+	}
+
+	prefix := os.Getenv("BENCHMARK_PACKAGE_PREFIX")
+	if prefix == "" {
+		prefix = "PKG-001"
+	}
+	signature := os.Getenv("BENCHMARK_PACKAGE_SIGNATURE")
+	if signature == "" {
+		signature = "sig_acme_electronics_001"
+	}
+
+	for index := 1; index <= count; index++ {
+		pkg, items := buildBenchmarkPackageSeed(prefix, signature, index)
+		if err := r.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&pkg).Error; err != nil {
+			return fmt.Errorf("seed benchmark package %s: %w", pkg.ID, err)
+		}
+		for _, item := range items {
+			if err := r.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&item).Error; err != nil {
+				return fmt.Errorf("seed benchmark package item %s: %w", item.ID, err)
+			}
+		}
+	}
+	log.Printf("Seeded %d independent benchmark packages with prefix %s", count, prefix)
+	return nil
+}
+
+func buildBenchmarkPackageSeed(prefix, signature string, index int) (models.Package, []models.Item) {
+	packageID := fmt.Sprintf("%s-E%06d", prefix, index)
+	return models.Package{
+		ID:         packageID,
+		Signature:  signature,
+		SupplierID: "SUP-001",
+		Status:     "pending",
+	}, []models.Item{
+		{ID: fmt.Sprintf("ITEM-E%06d-001", index), PackageID: packageID, Description: "Microcontroller Unit", Quantity: 100},
+		{ID: fmt.Sprintf("ITEM-E%06d-002", index), PackageID: packageID, Description: "LED Display Module", Quantity: 50},
+	}
 }
 
 // CreateSession creates a new session

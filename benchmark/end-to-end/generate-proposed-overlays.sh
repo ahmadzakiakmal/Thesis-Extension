@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-if [[ $# -ne 7 ]]; then
-  echo "Usage: $0 <l1-nodes> <l2-nodes> <cpus> <memory> <project-prefix> <runtime-l1-dir> <runtime-l2-dir>" >&2
+if [[ $# -ne 11 ]]; then
+  echo "Usage: $0 <l1-nodes> <l2-nodes> <cpus> <memory> <project-prefix> <runtime-l1-dir> <runtime-l2-dir> <workflows> <package-prefix> <package-signature> <request-timeout>" >&2
   exit 2
 fi
 
@@ -13,6 +13,10 @@ MEMORY="$4"
 PROJECT="$5"
 RUNTIME_L1="$6"
 RUNTIME_L2="$7"
+WORKFLOWS="$8"
+PACKAGE_PREFIX="$9"
+PACKAGE_SIGNATURE="${10}"
+REQUEST_TIMEOUT="${11}"
 L1_NETWORK="${PROJECT}-l1_l1-network"
 L1_LIMITS="$RUNTIME_L1/compose-limits.yml"
 L2_LIMITS="$RUNTIME_L2/compose-limits.yml"
@@ -25,6 +29,32 @@ if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 16 ]]; then
   echo "L2 shard count must be an integer from 1 through 16" >&2
   exit 2
 fi
+if [[ ! "$WORKFLOWS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Workflow count must be a positive integer" >&2
+  exit 2
+fi
+if [[ ${#WORKFLOWS} -gt 7 ]] || [[ "$WORKFLOWS" -gt 1000000 ]]; then
+  echo "Workflow count cannot exceed 1000000" >&2
+  exit 2
+fi
+if [[ -z "$PACKAGE_PREFIX" || -z "$PACKAGE_SIGNATURE" || -z "$REQUEST_TIMEOUT" ]]; then
+  echo "Benchmark package prefix, signature, and request timeout must not be empty" >&2
+  exit 2
+fi
+WORKFLOW_ID_DIGITS=${#WORKFLOWS}
+if [[ "$WORKFLOW_ID_DIGITS" -lt 6 ]]; then
+  WORKFLOW_ID_DIGITS=6
+fi
+MAX_PACKAGE_PREFIX_LENGTH=$((50 - 2 - WORKFLOW_ID_DIGITS))
+if [[ ${#PACKAGE_PREFIX} -gt "$MAX_PACKAGE_PREFIX_LENGTH" ]]; then
+  echo "Package prefix must be at most $MAX_PACKAGE_PREFIX_LENGTH characters" >&2
+  exit 2
+fi
+
+# JSON strings are valid YAML scalars and preserve user-provided package values.
+PACKAGE_PREFIX_YAML="$(jq -cn --arg value "$PACKAGE_PREFIX" '$value')"
+PACKAGE_SIGNATURE_YAML="$(jq -cn --arg value "$PACKAGE_SIGNATURE" '$value')"
+REQUEST_TIMEOUT_YAML="$(jq -cn --arg value "$REQUEST_TIMEOUT" '$value')"
 
 mkdir -p "$RUNTIME_L1" "$RUNTIME_L2"
 
@@ -62,6 +92,11 @@ for ((index = 0; index < L2_NODES; index++)); do
     cpus: ${CPUS}
     mem_limit: ${MEMORY}
     container_name: ${PROJECT}-l2-shard-${letter}
+    environment:
+      BENCHMARK_PACKAGE_COUNT: "${WORKFLOWS}"
+      BENCHMARK_PACKAGE_PREFIX: ${PACKAGE_PREFIX_YAML}
+      BENCHMARK_PACKAGE_SIGNATURE: ${PACKAGE_SIGNATURE_YAML}
+      L1_REQUEST_TIMEOUT: ${REQUEST_TIMEOUT_YAML}
   l2-postgres-${letter}:
     cpus: ${CPUS}
     mem_limit: ${MEMORY}

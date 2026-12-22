@@ -2,6 +2,7 @@
 
 # Simple L1 network setup for development
 NODE_COUNT=4
+MAX_SUBSCRIPTIONS_PER_CLIENT=5
 BASE_P2P_PORT=9000
 BASE_RPC_PORT=9001
 BASE_HTTP_PORT=5000
@@ -9,15 +10,21 @@ BASE_DIR="./node-config"
 BASE_POSTGRES_PORT=5440
 
 # Parse node count if provided
-while getopts ":n:" opt; do
+while getopts ":n:s:" opt; do
     case $opt in
     n) NODE_COUNT="$OPTARG" ;;
+    s) MAX_SUBSCRIPTIONS_PER_CLIENT="$OPTARG" ;;
     \?)
-        echo "Usage: $0 [-n NODE_COUNT]"
+        echo "Usage: $0 [-n NODE_COUNT] [-s MAX_SUBSCRIPTIONS_PER_CLIENT]"
         exit 1
         ;;
     esac
 done
+
+if ! [[ "$MAX_SUBSCRIPTIONS_PER_CLIENT" =~ ^[1-9][0-9]*$ ]]; then
+    echo "MAX_SUBSCRIPTIONS_PER_CLIENT must be a positive integer" >&2
+    exit 2
+fi
 
 echo "🚀 Setting up L1 BFT network with $NODE_COUNT nodes..."
 
@@ -38,16 +45,23 @@ for i in $(seq 0 $((NODE_COUNT - 1))); do
     # Configure each node
     p2p_port=$((BASE_P2P_PORT + i * 2))
     rpc_port=$((BASE_RPC_PORT + i * 2))
+    config_path="$BASE_DIR/node$i/config/config.toml"
+
+    if ! grep -qE '^[[:space:]]*max_subscriptions_per_client[[:space:]]*=' "$config_path"; then
+        echo "CometBFT config is missing max_subscriptions_per_client in $config_path" >&2
+        exit 1
+    fi
     
     # Update config
-    sed -i.bak "s/^moniker = \".*\"/moniker = \"l1-node$i\"/" "$BASE_DIR/node$i/config/config.toml"
-    sed -i.bak "s/^laddr = \"tcp:\/\/0.0.0.0:26656\"/laddr = \"tcp:\/\/0.0.0.0:$p2p_port\"/" "$BASE_DIR/node$i/config/config.toml"
-    sed -i.bak "s/^laddr = \"tcp:\/\/127.0.0.1:26657\"/laddr = \"tcp:\/\/0.0.0.0:$rpc_port\"/" "$BASE_DIR/node$i/config/config.toml"
+    sed -i.bak "s/^moniker = \".*\"/moniker = \"l1-node$i\"/" "$config_path"
+    sed -i.bak "s/^laddr = \"tcp:\/\/0.0.0.0:26656\"/laddr = \"tcp:\/\/0.0.0.0:$p2p_port\"/" "$config_path"
+    sed -i.bak "s/^laddr = \"tcp:\/\/127.0.0.1:26657\"/laddr = \"tcp:\/\/0.0.0.0:$rpc_port\"/" "$config_path"
+    sed -i.bak -E "s/^([[:space:]]*max_subscriptions_per_client[[:space:]]*=[[:space:]]*).*/\\1$MAX_SUBSCRIPTIONS_PER_CLIENT/" "$config_path"
     # sed -i.bak 's/^create_empty_blocks = true/create_empty_blocks = false/' "$BASE_DIR/node$i/config/config.toml"
     sed -i.bak 's/^addr_book_strict = true/addr_book_strict = false/' "$BASE_DIR/node$i/config/config.toml"
     sed -i.bak 's/^cors_allowed_origins = \[\]/cors_allowed_origins = ["*"]/' "$BASE_DIR/node$i/config/config.toml"
     
-    echo "✅ Node $i configured (P2P: $p2p_port, RPC: $rpc_port)"
+    echo "✅ Node $i configured (P2P: $p2p_port, RPC: $rpc_port, max subscriptions/client: $MAX_SUBSCRIPTIONS_PER_CLIENT)"
 done
 
 # Create shared genesis with all validators

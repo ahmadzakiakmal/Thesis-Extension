@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -57,10 +59,16 @@ type CommitResponse struct {
 
 // NewL1Client creates a new L1 client
 func NewL1Client(endpoint, shardID, nodeID string) *L1Client {
+	timeout := 30 * time.Second
+	if rawTimeout := strings.TrimSpace(os.Getenv("L1_REQUEST_TIMEOUT")); rawTimeout != "" {
+		if configuredTimeout, err := time.ParseDuration(rawTimeout); err == nil && configuredTimeout > 0 {
+			timeout = configuredTimeout
+		}
+	}
 	return &L1Client{
 		endpoint: endpoint,
 		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout: timeout,
 		},
 		shardID: shardID,
 		nodeID:  nodeID,
@@ -230,7 +238,7 @@ type ShardInfo struct {
 func (c *L1Client) GetAllShards() ([]ShardInfo, error) {
 	url := fmt.Sprintf("%s/l1/shards", c.endpoint)
 
-	resp, err := http.Get(url)
+	resp, err := c.httpClient.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query L1 shards: %w", err)
 	}

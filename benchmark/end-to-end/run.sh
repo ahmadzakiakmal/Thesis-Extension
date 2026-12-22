@@ -19,12 +19,15 @@ Options
   --memory VALUE      Memory limit per container (default 1g)
   --n VALUE           Number of workflows (default 100)
   --concurrency VALUE Concurrent workflows (default 1)
+  --pbft-nodes VALUE  PBFT replica count satisfying n=3f+1 (default 10)
+  --sharper-shards N  SharPer cluster count with four replicas each (default 3)
   --l1-nodes VALUE    Proposed-method L1 validator count (default 4, minimum 4)
   --l2-nodes VALUE    Proposed-method L2 shard count (default 2, range 1-16)
-  --shard-id VALUE    SharPer shard ID (default 0)
-  --pkg VALUE         Package ID (default PKG-001)
+  --shard-id VALUE    SharPer shard ID or 'all' for round-robin routing (default 0)
+  --pkg VALUE         Package ID or proposed-method base ID (default PKG-001)
   --sig VALUE         Package signature
   --timeout VALUE     HTTP timeout such as 2m (default 2m)
+  --out-dir PATH      Directory for CSVs, summary JSON, and container logs (default ./records)
 EOF
 }
 
@@ -45,24 +48,31 @@ CPUS="1.0"
 MEMORY="1g"
 WORKFLOWS="100"
 CONCURRENCY="1"
+PBFT_NODES="10"
+SHARPER_SHARDS="3"
+SHARPER_NODES_PER_SHARD="4"
 L1_NODES="4"
 L2_NODES="2"
 SHARD_ID="0"
 PACKAGE_ID="PKG-001"
 SIGNATURE="sig_acme_electronics_001"
 TIMEOUT="2m"
+OUT_DIR="$SCRIPT_DIR/records"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --cpus) CPUS="$2"; shift 2 ;;
     --memory) MEMORY="$2"; shift 2 ;;
     --n) WORKFLOWS="$2"; shift 2 ;;
     --concurrency) CONCURRENCY="$2"; shift 2 ;;
+    --pbft-nodes) PBFT_NODES="$2"; shift 2 ;;
+    --sharper-shards) SHARPER_SHARDS="$2"; shift 2 ;;
     --l1-nodes) L1_NODES="$2"; shift 2 ;;
     --l2-nodes) L2_NODES="$2"; shift 2 ;;
     --shard-id) SHARD_ID="$2"; shift 2 ;;
     --pkg) PACKAGE_ID="$2"; shift 2 ;;
     --sig) SIGNATURE="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
+    --out-dir) OUT_DIR="${2:?--out-dir requires a path}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option '$1'" >&2; usage >&2; exit 2 ;;
   esac
@@ -71,6 +81,22 @@ done
 if [[ ! "$WORKFLOWS" =~ ^[1-9][0-9]*$ || ! "$CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
   echo "--n and --concurrency must be positive integers" >&2
   exit 2
+fi
+if [[ "$METHOD" == "pbft" && ! "$PBFT_NODES" =~ ^[1-9][0-9]*$ ]]; then
+  echo "--pbft-nodes must be a positive integer" >&2
+  exit 2
+fi
+if [[ "$METHOD" == "sharper" ]]; then
+  if [[ ! "$SHARPER_SHARDS" =~ ^[1-9][0-9]*$ ]]; then
+    echo "--sharper-shards must be a positive integer" >&2
+    exit 2
+  fi
+  if [[ "$SHARD_ID" == "all" ]]; then
+    SHARD_ID="-1"
+  elif [[ ! "$SHARD_ID" =~ ^(0|[1-9][0-9]*)$ || "$SHARD_ID" -ge "$SHARPER_SHARDS" ]]; then
+    echo "--shard-id must be 'all' or a shard ID from 0 through $((SHARPER_SHARDS - 1))" >&2
+    exit 2
+  fi
 fi
 if [[ ! "$L1_NODES" =~ ^[1-9][0-9]*$ || "$L1_NODES" -lt 4 ]]; then
   echo "--l1-nodes must be an integer of at least 4" >&2
@@ -84,58 +110,81 @@ if [[ -z "$CPUS" || -z "$MEMORY" ]]; then
   echo "--cpus and --memory must be non-empty" >&2
   exit 2
 fi
+if [[ -z "$PACKAGE_ID" || -z "$SIGNATURE" ]]; then
+  echo "--pkg and --sig must be non-empty" >&2
+  exit 2
+fi
+if [[ "$METHOD" == "proposed" ]]; then
+  WORKFLOW_ID_DIGITS=${#WORKFLOWS}
+  if [[ "$WORKFLOW_ID_DIGITS" -lt 6 ]]; then
+    WORKFLOW_ID_DIGITS=6
+  fi
+  MAX_PACKAGE_PREFIX_LENGTH=$((50 - 2 - WORKFLOW_ID_DIGITS))
+  if [[ ${#PACKAGE_ID} -gt "$MAX_PACKAGE_PREFIX_LENGTH" ]]; then
+    echo "--pkg must be at most $MAX_PACKAGE_PREFIX_LENGTH characters for proposed per-workflow package IDs" >&2
+    exit 2
+  fi
+  if [[ ${#WORKFLOWS} -gt 7 ]] || [[ "$WORKFLOWS" -gt 1000000 ]]; then
+    echo "--n cannot exceed 1000000 for proposed package seeding" >&2
+    exit 2
+  fi
+fi
 
 command -v docker >/dev/null 2>&1 || { echo "Docker is required" >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required" >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "curl is required on the Ubuntu host" >&2; exit 1; }
 
-mkdir -p "$SCRIPT_DIR/records" "$SCRIPT_DIR/runtime"
+mkdir -p -- "$OUT_DIR" "$SCRIPT_DIR/runtime"
+OUT_DIR="$(cd -- "$OUT_DIR" && pwd -P)"
 docker build -f "$SCRIPT_DIR/Dockerfile" -t thesis-e2e-benchmark:local "$SCRIPT_DIR"
 
 RUN_TAG="$(date -u +%Y%m%d%H%M%S)-$$"
 PROJECT="e2e-${METHOD}-${RUN_TAG}"
-E2E_PREFIX="$PROJECT"
 E2E_CPUS="$CPUS"
 E2E_MEMORY="$MEMORY"
-export E2E_PREFIX E2E_CPUS E2E_MEMORY
+export E2E_CPUS E2E_MEMORY
 
 ENDPOINT=""
 BENCHMARK_NODES="0"
 BENCHMARK_SHARDS="0"
-PBFT_STARTED="false"
-SHARPER_STARTED="false"
+BASELINE_STARTED="false"
 PROPOSED_L1_STARTED="false"
 PROPOSED_L2_STARTED="false"
 L1_PROJECT="${PROJECT}-l1"
 L2_PROJECT="${PROJECT}-l2"
-L1_NETWORK="${L1_PROJECT}_l1-network"
-RUNTIME_L1="$SCRIPT_DIR/runtime/$RUN_TAG/l1"
-RUNTIME_L2="$SCRIPT_DIR/runtime/$RUN_TAG/l2"
+RUNTIME_DIR="$SCRIPT_DIR/runtime/$RUN_TAG"
+RUNTIME_L1="$RUNTIME_DIR/l1"
+RUNTIME_L2="$RUNTIME_DIR/l2"
 L1_LIMITS="$RUNTIME_L1/compose-limits.yml"
 L2_LIMITS="$RUNTIME_L2/compose-limits.yml"
-LOG_PATH="$SCRIPT_DIR/records/${RUN_TAG}_${METHOD}_containers.log"
+LOG_PATH="$OUT_DIR/${RUN_TAG}_${METHOD}_containers.log"
 
 cleanup() {
   local exit_code=$?
+  local teardown_failed=false
   set +e
-  if [[ "$METHOD" == "pbft" && "$PBFT_STARTED" == "true" ]]; then
-    docker compose -p "$PROJECT" -f "$REPO_ROOT/baselines/pbft/docker-compose.yml" -f "$SCRIPT_DIR/compose.pbft-limits.yml" logs --no-color > "$LOG_PATH" 2>&1
-    docker compose -p "$PROJECT" -f "$REPO_ROOT/baselines/pbft/docker-compose.yml" -f "$SCRIPT_DIR/compose.pbft-limits.yml" down --volumes --remove-orphans
-  elif [[ "$METHOD" == "sharper" && "$SHARPER_STARTED" == "true" ]]; then
-    docker compose -p "$PROJECT" -f "$REPO_ROOT/baselines/sharper/docker-compose.yml" -f "$SCRIPT_DIR/compose.sharper-limits.yml" logs --no-color > "$LOG_PATH" 2>&1
-    docker compose -p "$PROJECT" -f "$REPO_ROOT/baselines/sharper/docker-compose.yml" -f "$SCRIPT_DIR/compose.sharper-limits.yml" down --volumes --remove-orphans
+  if [[ "$BASELINE_STARTED" == "true" ]]; then
+    "${BASELINE_COMPOSE[@]}" logs --no-color > "$LOG_PATH" 2>&1
+    "${BASELINE_COMPOSE[@]}" down --volumes --remove-orphans || teardown_failed=true
   elif [[ "$METHOD" == "proposed" ]]; then
     if [[ "$PROPOSED_L2_STARTED" == "true" ]]; then
       docker compose --project-directory "$REPO_ROOT/layer-2" -p "$L2_PROJECT" -f "$RUNTIME_L2/docker-compose.yml" -f "$L2_LIMITS" logs --no-color > "$LOG_PATH" 2>&1
-      docker compose --project-directory "$REPO_ROOT/layer-2" -p "$L2_PROJECT" -f "$RUNTIME_L2/docker-compose.yml" -f "$L2_LIMITS" down --volumes --remove-orphans
+      docker compose --project-directory "$REPO_ROOT/layer-2" -p "$L2_PROJECT" -f "$RUNTIME_L2/docker-compose.yml" -f "$L2_LIMITS" down --volumes --remove-orphans || teardown_failed=true
     fi
     if [[ "$PROPOSED_L1_STARTED" == "true" ]]; then
       docker compose -p "$L1_PROJECT" -f "$RUNTIME_L1/docker-compose.yml" -f "$L1_LIMITS" logs --no-color >> "$LOG_PATH" 2>&1
-      docker compose -p "$L1_PROJECT" -f "$RUNTIME_L1/docker-compose.yml" -f "$L1_LIMITS" down --volumes --remove-orphans
+      docker compose -p "$L1_PROJECT" -f "$RUNTIME_L1/docker-compose.yml" -f "$L1_LIMITS" down --volumes --remove-orphans || teardown_failed=true
     fi
-    case "$RUNTIME_L1" in
-      "$SCRIPT_DIR"/runtime/*) rm -rf -- "$SCRIPT_DIR/runtime/$RUN_TAG" ;;
-      *) echo "Refusing to remove unexpected runtime path $RUNTIME_L1" >&2 ;;
+  fi
+  if [[ "$teardown_failed" == "true" ]]; then
+    echo "Docker teardown failed for $METHOD. Compose files are in $RUNTIME_DIR" >&2
+    if [[ "$exit_code" -eq 0 ]]; then
+      exit_code=1
+    fi
+  else
+    case "$RUNTIME_DIR" in
+      "$SCRIPT_DIR"/runtime/*) rm -rf -- "$RUNTIME_DIR" ;;
+      *) echo "Refusing to remove unexpected runtime path $RUNTIME_DIR" >&2 ;;
     esac
   fi
   if [[ "$exit_code" -ne 0 && -f "$LOG_PATH" ]]; then
@@ -159,22 +208,35 @@ wait_for_url() {
 }
 
 case "$METHOD" in
-  pbft)
-    docker build -t pbft-baseline:latest "$REPO_ROOT/baselines/pbft"
-    PBFT_STARTED="true"
-    docker compose -p "$PROJECT" \
-      -f "$REPO_ROOT/baselines/pbft/docker-compose.yml" \
-      -f "$SCRIPT_DIR/compose.pbft-limits.yml" up -d
-    ENDPOINT="http://127.0.0.1:8080"
-    wait_for_url "$ENDPOINT/health"
-    ;;
-  sharper)
-    docker build -t sharper-baseline:latest "$REPO_ROOT/baselines/sharper"
-    SHARPER_STARTED="true"
-    docker compose -p "$PROJECT" \
-      -f "$REPO_ROOT/baselines/sharper/docker-compose.yml" \
-      -f "$SCRIPT_DIR/compose.sharper-limits.yml" up -d
-    ENDPOINT="http://127.0.0.1:8081"
+  pbft|sharper)
+    BASELINE_DIR="$REPO_ROOT/baselines/$METHOD"
+    if [[ "$METHOD" == "pbft" ]]; then
+      bash "$BASELINE_DIR/scripts/setup-cluster.sh" --nodes "$PBFT_NODES" --output-dir "$RUNTIME_DIR"
+      BENCHMARK_NODES="$PBFT_NODES"
+      ENDPOINT="http://127.0.0.1:8080"
+    else
+      bash "$BASELINE_DIR/scripts/setup-cluster.sh" --shards "$SHARPER_SHARDS" \
+        --nodes-per-shard "$SHARPER_NODES_PER_SHARD" --output-dir "$RUNTIME_DIR"
+      BENCHMARK_NODES=$((SHARPER_SHARDS * SHARPER_NODES_PER_SHARD))
+      BENCHMARK_SHARDS="$SHARPER_SHARDS"
+      ENDPOINT="http://127.0.0.1:8081"
+    fi
+
+    BASELINE_COMPOSE=(docker compose -p "$PROJECT" -f "$RUNTIME_DIR/docker-compose.yml")
+    services="$("${BASELINE_COMPOSE[@]}" config --services)"
+    BASELINE_LIMITS="$RUNTIME_DIR/compose-limits.yml"
+    {
+      printf 'services:\n'
+      while IFS= read -r service; do
+        printf '  %s:\n    cpus: ${E2E_CPUS}\n    mem_limit: ${E2E_MEMORY}\n    container_name: %s-%s\n' \
+          "$service" "$PROJECT" "$service"
+      done <<< "$services"
+    } > "$BASELINE_LIMITS"
+    BASELINE_COMPOSE+=(-f "$BASELINE_LIMITS")
+
+    docker build -t "${METHOD}-baseline:latest" "$BASELINE_DIR"
+    BASELINE_STARTED="true"
+    "${BASELINE_COMPOSE[@]}" up -d
     wait_for_url "$ENDPOINT/health"
     ;;
   proposed)
@@ -183,10 +245,19 @@ case "$METHOD" in
     done
 
     bash "$SCRIPT_DIR/generate-proposed-overlays.sh" \
-      "$L1_NODES" "$L2_NODES" "$CPUS" "$MEMORY" "$PROJECT" "$RUNTIME_L1" "$RUNTIME_L2"
+      "$L1_NODES" "$L2_NODES" "$CPUS" "$MEMORY" "$PROJECT" "$RUNTIME_L1" "$RUNTIME_L2" \
+      "$WORKFLOWS" "$PACKAGE_ID" "$SIGNATURE" "$TIMEOUT"
+
+    L1_MAX_SUBSCRIPTIONS="$CONCURRENCY"
+    if [[ "$L1_MAX_SUBSCRIPTIONS" -gt "$WORKFLOWS" ]]; then
+      L1_MAX_SUBSCRIPTIONS="$WORKFLOWS"
+    fi
+    if [[ "$L1_MAX_SUBSCRIPTIONS" -lt 5 ]]; then
+      L1_MAX_SUBSCRIPTIONS=5
+    fi
     (
       cd "$RUNTIME_L1"
-      bash "$REPO_ROOT/layer-1/setup-l1-network.sh" -n "$L1_NODES"
+      bash "$REPO_ROOT/layer-1/setup-l1-network.sh" -n "$L1_NODES" -s "$L1_MAX_SUBSCRIPTIONS"
     )
     (
       cd "$RUNTIME_L2"
@@ -206,6 +277,7 @@ case "$METHOD" in
     ENDPOINT="http://127.0.0.1:7000"
     BENCHMARK_NODES="$L1_NODES"
     BENCHMARK_SHARDS="$L2_NODES"
+    echo "L1 max subscriptions per client: $L1_MAX_SUBSCRIPTIONS"
     for ((index = 0; index < L2_NODES; index++)); do
       wait_for_url "http://127.0.0.1:$((7000 + index))/info"
     done
@@ -222,7 +294,7 @@ docker run --rm --network host \
   --cpus="$CPUS" \
   --memory="$MEMORY" \
   --user "$(id -u):$(id -g)" \
-  --volume "$SCRIPT_DIR/records:/app/records" \
+  --volume "$OUT_DIR:/app/records" \
   thesis-e2e-benchmark:local \
   -method="$METHOD" \
   -url="$ENDPOINT" \
@@ -236,5 +308,5 @@ docker run --rm --network host \
   -timeout="$TIMEOUT" \
   -out-dir=/app/records
 
-echo "Run artifacts are in $SCRIPT_DIR/records"
+echo "Run artifacts are in $OUT_DIR"
 echo "Container log will be written to $LOG_PATH"

@@ -4,6 +4,7 @@ runtime
 README.md
 main_test.go
 run.sh
+run-all.sh
 compose.*.yml
 .gitignore
 .dockerignore

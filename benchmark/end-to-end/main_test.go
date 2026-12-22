@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -59,6 +60,18 @@ func TestProposedShardTargetMapsEachIndexToPortAndClientGroup(t *testing.T) {
 	}
 }
 
+func TestWorkflowPackageIDIsUniqueForProposedWorkflows(t *testing.T) {
+	if got := workflowPackageID("proposed", "PKG-001", 42); got != "PKG-001-E000042" {
+		t.Fatalf("proposed package ID = %q, want PKG-001-E000042", got)
+	}
+	if got := workflowPackageID("pbft", "PKG-001", 42); got != "PKG-001" {
+		t.Fatalf("PBFT package ID = %q, want PKG-001", got)
+	}
+	if got := workflowPackageID("sharper", "PKG-001", 42); got != "PKG-001" {
+		t.Fatalf("SharPer package ID = %q, want PKG-001", got)
+	}
+}
+
 func TestProposedSummaryKeepsL2SettlementAndTotalMetricsSeparate(t *testing.T) {
 	rows := []workflowRecord{
 		{Success: true, EndToEndLatencyMs: 140, L2ExecutionMs: 90, L1SettlementMs: 50},
@@ -67,7 +80,7 @@ func TestProposedSummaryKeepsL2SettlementAndTotalMetricsSeparate(t *testing.T) {
 	}
 
 	got := summarize("proposed", 4, 1, 2, 0, 0, 1, rows, 2*time.Second)
-	if got.NumShards != 2 || got.Nodes != 4 || got.Faults != 1 {
+	if got.NumShards != 2 || got.Nodes != 4 || got.TotalNodes != 6 || got.Faults != 1 {
 		t.Fatalf("unexpected proposed topology metadata: %+v", got)
 	}
 	if got.AvgEndToEndLatencyMs != 170 || got.AvgL2ExecutionLatencyMs != 105 || got.AvgL1SettlementLatencyMs != 65 {
@@ -155,11 +168,21 @@ func TestRunWorkflowDoesNotCountUncommittedResponseAsSuccess(t *testing.T) {
 }
 
 func TestProposedWorkflowReportsL2AndL1PhaseLatencies(t *testing.T) {
+	var packageIDs []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/session/start" {
 			fmt.Fprint(w, `{"session_id":"SES-proposed"}`)
 			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/scan") || strings.HasSuffix(r.URL.Path, "/validate") {
+			var request struct {
+				PackageID string `json:"package_id"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				t.Errorf("decode package request: %v", err)
+			}
+			packageIDs = append(packageIDs, request.PackageID)
 		}
 		if strings.HasSuffix(r.URL.Path, "/commit") {
 			fmt.Fprint(w, `{"tx_hash":"tx-proposed","block_height":8,"status":"committed"}`)
@@ -178,6 +201,9 @@ func TestProposedWorkflowReportsL2AndL1PhaseLatencies(t *testing.T) {
 	}
 	if output.Workflow.L1SettlementMs < output.Steps[len(output.Steps)-1].LatencyMs {
 		t.Fatalf("L1 settlement latency should include the final commit request: %+v", output.Workflow)
+	}
+	if !reflect.DeepEqual(packageIDs, []string{"PKG-001-E000001", "PKG-001-E000001"}) {
+		t.Fatalf("proposed scan and validation package IDs = %#v, want the workflow-scoped package ID", packageIDs)
 	}
 }
 
@@ -202,6 +228,9 @@ func TestSharPerRequestsSelectConfiguredShard(t *testing.T) {
 	output := runWorkflow(server.Client(), server.URL, "sharper", 2, "", "run", 1, "bench-worker", "PKG-001", "sig", "OPR-001", "CUR-001")
 	if !output.Workflow.Success {
 		t.Fatalf("workflow failed: %s", output.Workflow.Error)
+	}
+	if output.Workflow.SharPerShardID != "2" {
+		t.Fatalf("recorded SharPer shard = %q, want 2", output.Workflow.SharPerShardID)
 	}
 }
 

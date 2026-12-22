@@ -8,7 +8,7 @@ The benchmark client uses HTTP JSON for all three methods. PBFT and SharPer use 
 
 ## Measurement boundaries
 
-Each workflow sends the same six sequential requests with the same default fixture values.
+Each workflow sends the same six sequential requests using the default test fixtures.
 
 1. `POST /session/start`
 2. `POST /session/{id}/scan`
@@ -37,30 +37,67 @@ cd /path/to/Thesis-Extension/benchmark/end-to-end
 
 For the run record, capture the same host’s CPU, memory, OS, and Docker versions once. For example, use `lscpu`, `free -h`, `lsb_release -a`, and `docker version`.
 
-Use the same CPU limit, memory limit, workload count, and concurrency for each run. This example gives every runtime container, including the benchmark client, 1 CPU and 1 GiB of memory.
+The suite runs 100 workflows at concurrency 100 for each configuration. The default is 1 CPU and 1 GiB of memory per container, including the benchmark client.
+
+| Scenario | SharPer | PBFT | Proposed |
+| --- | --- | --- | --- |
+| 8-node | 2 clusters × 4 replicas | 7 replicas, (f = 2) | 4 L1 + 4 L2 |
+| 12-node | 3 clusters × 4 replicas | 10 replicas, (f = 3) | 4 L1 + 8 L2 |
+
+### Run both scenarios in one command
 
 ```sh
-bash ./run.sh pbft --cpus 1.0 --memory 1g --n 100 --concurrency 1
-bash ./run.sh sharper --cpus 1.0 --memory 1g --n 100 --concurrency 1 --shard-id 0
-bash ./run.sh proposed --l1-nodes 4 --l2-nodes 6 --cpus 1.0 --memory 1g --n 100 --concurrency 1
+bash ./run-all.sh --cpus 1.0 --memory 1g
 ```
 
-For the proposed method, `--l1-nodes` and `--l2-nodes` configure the actual generated topology. L1 must have at least four validators. L2 supports one through sixteen shards. The benchmark assigns workflows round-robin across the configured L2 shards, and each workflow stays on its selected shard from start through commit.
+The suite runs SharPer, PBFT, and the proposed method in order for the 8-node scenario, then repeats that order for the 12-node scenario. Each method tears down its Docker stack before the next one starts. The flags apply the same limits to all six runs and can be omitted to use the defaults.
 
-The runner builds the selected method’s Docker images, generates the proposed L1 and L2 Compose files in the ignored `runtime/` directory, applies the same per-container resource limits to every generated node and PostgreSQL service, waits for all configured HTTP endpoints, runs the benchmark in a Docker container, saves results, and stops the temporary stack. Each method runs sequentially, so the stacks do not compete for host CPU, memory, or ports. Output and container logs are saved under `records/`.
+Each invocation creates a new directory under `records/`. The suite prints its path when it starts.
 
-Keep the host ports mapped by the selected Compose file free before a run. For the example 4+6 topology, the main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L2 `7000` through `7005`, and proposed L1 `5000` through `5003`.
+```text
+records/suite-<UTC timestamp>-<suffix>/
+  8-node/
+  12-node/
+```
+
+Each scenario directory holds the workflow CSVs, step CSVs, summary JSONs, and container logs for its three methods. A runner error stops the suite and preserves results already saved. Individual workflow failures are recorded in the summaries and the suite continues.
+
+### Run individual configurations
+
+#### 8-node scenario
+
+```sh
+bash ./run.sh sharper --sharper-shards 2 --shard-id all --cpus 1.0 --memory 1g --n 100 --concurrency 100
+bash ./run.sh pbft --pbft-nodes 7 --cpus 1.0 --memory 1g --n 100 --concurrency 100
+bash ./run.sh proposed --l1-nodes 4 --l2-nodes 4 --cpus 1.0 --memory 1g --n 100 --concurrency 100
+```
+
+#### 12-node scenario
+
+```sh
+bash ./run.sh sharper --sharper-shards 3 --shard-id all --cpus 1.0 --memory 1g --n 100 --concurrency 100
+bash ./run.sh pbft --pbft-nodes 10 --cpus 1.0 --memory 1g --n 100 --concurrency 100
+bash ./run.sh proposed --l1-nodes 4 --l2-nodes 8 --cpus 1.0 --memory 1g --n 100 --concurrency 100
+```
+
+PBFT uses the listed replica counts to satisfy `n = 3f + 1`. For SharPer, `--shard-id all` uses round-robin routing across all configured shards. A numeric ID pins the workload to one shard and defaults to 0. Proposed runs use round-robin routing across the L2 shards. Each workflow stays on its selected shard from start through commit.
+
+The runner builds the selected method’s Docker images and generates that run’s cluster configuration and Compose files in `runtime/`. It sets the same CPU and memory caps on the nodes, gateways, PostgreSQL services, and benchmark client. Run individual configurations one at a time on the same host. The runner removes the temporary stack and saves output and container logs under `records/` by default. Use `./run.sh … --out-dir PATH` to choose a results directory for an individual run.
+
+Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L1 `5000` through `5003`, and proposed L2 `7000` through `7003` or `7007`, depending on the scenario.
 
 The Compose files use `cpus` and `mem_limit`, which apply the equivalent Docker CPU quota and memory limit to every service container. The benchmark container receives explicit `docker run --cpus` and `--memory` flags. `--cpus` and `--memory` accept Docker-compatible values such as `1.5` and `2g`.
 
 The proposed-method run generates its CometBFT configuration in this directory’s ignored `runtime/` subdirectory. It requires the CometBFT CLI version used by this repository (`v1.0.1`), `jq`, `sed`, `curl`, Docker, and Docker Compose v2 on the Ubuntu host. It does not use or overwrite `layer-1/node-config`.
 
-Optional workload flags include `--pkg`, `--sig`, and `--timeout`. SharPer accepts `--shard-id`. Use the same values in each run when changing the defaults.
+For proposed runs, each L2 shard seeds one independent package per requested workflow. The benchmark selects a distinct package ID for each workflow, so concurrent workflows do not overwrite a shared package-to-session association. The runner also sets CometBFT’s `max_subscriptions_per_client` on each generated L1 node to at least the effective benchmark concurrency, avoiding the default limit of five active commit subscriptions. The selected `--timeout` is applied to the L2-to-L1 HTTP client as well as the benchmark client.
+
+Optional workload flags include `--pkg`, `--sig`, and `--timeout`. For the proposed method, `--pkg` is the base package ID and a workflow suffix is added automatically. Use the same values in each run when changing the defaults.
 
 ## Results
 
-The runner writes one workflow CSV, one step CSV, a summary JSON, and a container log file per method run. The workflow CSV contains full-workflow latency and, for the proposed system, the selected L2 shard and the L2 and L1 phase times. The step CSV contains HTTP status and request latency for each request. The summary JSON reports committed workflows per second, success rate, and latency percentiles.
+The runner writes one workflow CSV, one step CSV, a summary JSON, and a container log file per method run. The workflow CSV records the shard used by each SharPer or proposed workflow. The proposed CSV also records the L2 and L1 phase times. The step CSV contains HTTP status and request latency for each request. The summary JSON reports committed workflows per second, success rate, and latency percentiles.
 
 ## Configuration comparability
 
-PBFT starts 10 replicas and SharPer starts 3 shards with 4 replicas per shard. The proposed topology is selected per run. For a 4+6 test, it starts 4 L1 validators and 6 L2 shards with their PostgreSQL containers. The runner applies the same CPU and memory cap to each container and runs only one method at a time. Report the selected node counts with the results.
+Use `total_nodes` in the summary JSON to compare service node counts across methods. It counts the replicas for PBFT and SharPer and adds the L1 validators and L2 services for the proposed method. For proposed runs, `n_nodes` is the L1 count and `num_shards` is the L2 count. The filenames include both counts, for example `e2e_proposed_n4_l2n8_c100_…`. Gateways, databases, and the benchmark client are supporting containers outside the scenario’s node count.

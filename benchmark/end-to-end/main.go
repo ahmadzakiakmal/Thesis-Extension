@@ -33,6 +33,7 @@ type gatewayHealth struct {
 type workflowRecord struct {
 	Baseline          string  `json:"baseline"`
 	L2ShardID         string  `json:"l2_shard_id,omitempty"`
+	SharPerShardID    string  `json:"sharper_shard_id,omitempty"`
 	RunID             string  `json:"run_id"`
 	WorkflowID        string  `json:"workflow_id"`
 	ClientID          string  `json:"client_id"`
@@ -62,6 +63,7 @@ type stepRecord struct {
 type summary struct {
 	Baseline                  string  `json:"baseline"`
 	Nodes                     int     `json:"n_nodes"`
+	TotalNodes                int     `json:"total_nodes"`
 	Faults                    int     `json:"f_faults"`
 	NumShards                 int     `json:"num_shards,omitempty"`
 	NodesPerShard             int     `json:"nodes_per_shard,omitempty"`
@@ -102,9 +104,9 @@ type proposedTarget struct {
 func main() {
 	methodFlag := flag.String("method", "pbft", "System to benchmark: pbft, sharper, or proposed")
 	baseURLFlag := flag.String("url", "http://127.0.0.1:8080", "HTTP endpoint base URL")
-	shardID := flag.Int("shard-id", 0, "SharPer shard ID")
-	nodeCount := flag.Int("nodes", 0, "Node count to report when the service does not expose it")
-	shardCount := flag.Int("shards", 0, "Shard count to report when the service does not expose it")
+	shardID := flag.Int("shard-id", 0, "SharPer shard ID, or -1 to distribute workflows across all shards")
+	nodeCount := flag.Int("nodes", 0, "Expected baseline replica count or proposed L1 validator count")
+	shardCount := flag.Int("shards", 0, "Expected SharPer shard count or proposed L2 shard count")
 	workflows := flag.Int("n", 100, "Number of full workflows to run")
 	concurrency := flag.Int("concurrency", 1, "Number of concurrent workflows")
 	timeout := flag.Duration("timeout", 2*time.Minute, "HTTP client timeout per workflow request")
@@ -128,8 +130,8 @@ func main() {
 	if method != "pbft" && method != "sharper" && method != "proposed" {
 		fatalf("-method must be pbft, sharper, or proposed")
 	}
-	if *shardID < 0 {
-		fatalf("-shard-id must be non-negative")
+	if *shardID < -1 || (*shardID == -1 && method != "sharper") {
+		fatalf("-shard-id must be non-negative or -1 for SharPer")
 	}
 	if *packageID == "" || *signature == "" || *operatorID == "" || *courierID == "" {
 		fatalf("package, signature, operator, and courier values must not be empty")
@@ -170,22 +172,35 @@ func main() {
 	nodes, faults := health.Nodes, health.Faults
 	nodesPerShard, faultsPerShard, shards := 0, 0, health.NumShards
 	if method == "sharper" {
-		nodes, nodesPerShard, faultsPerShard, faults = health.ConnectedReplicas, health.NodesPerShard, health.FaultsPerShard, health.FaultsPerShard
+		nodesPerShard, faultsPerShard = health.NodesPerShard, health.FaultsPerShard
+		nodes, faults = shards*nodesPerShard, faultsPerShard
+		if *shardCount > 0 && shards != *shardCount {
+			fatalf("SharPer gateway reports %d shards, expected %d", shards, *shardCount)
+		}
+		if *shardID >= shards {
+			fatalf("SharPer shard ID %d is outside the configured %d shards", *shardID, shards)
+		}
 	}
 	if method == "proposed" {
 		shards = *shardCount
 	}
 	if method == "pbft" || method == "sharper" {
-		quorum := 2*faults + 1
-		expectedReplicas := health.Nodes
-		if method == "sharper" {
-			expectedReplicas = health.NumShards * health.NodesPerShard
-		}
-		if expectedReplicas <= 0 {
+		if nodes <= 0 {
 			fatalf("%s health response did not report its replica topology", method)
 		}
-		if health.ConnectedReplicas < expectedReplicas {
-			fatalf("%s gateway has %d connected replicas, expected all %d replicas (reply quorum is %d)", method, health.ConnectedReplicas, expectedReplicas, quorum)
+		if *nodeCount > 0 && nodes != *nodeCount {
+			fatalf("%s gateway reports %d replicas, expected %d", method, nodes, *nodeCount)
+		}
+		deadline := time.Now().Add(30 * time.Second)
+		for health.ConnectedReplicas < nodes && time.Now().Before(deadline) {
+			time.Sleep(250 * time.Millisecond)
+			health, err = checkGateway(httpClient, baseURL, method)
+			if err != nil {
+				fatalf("%s HTTP service check failed: %v", method, err)
+			}
+		}
+		if health.ConnectedReplicas != nodes {
+			fatalf("%s gateway has %d connected replicas, expected %d", method, health.ConnectedReplicas, nodes)
 		}
 	}
 	if nodes == 0 {
@@ -206,9 +221,14 @@ func main() {
 	fmt.Println("========================================")
 	fmt.Printf("Endpoint:    %s\n", baseURL)
 	if method == "proposed" {
-		fmt.Printf("L1 validators: %d, L2 shards=%d\n", nodes, shards)
+		fmt.Printf("Total nodes: %d, L1 validators=%d, L2 shards=%d\n", nodes+shards, nodes, shards)
 	} else if method == "sharper" {
-		fmt.Printf("Selected shard: %d, shards=%d, nodes per shard=%d, f per shard=%d, connected=%d\n", *shardID, shards, nodesPerShard, faultsPerShard, health.ConnectedReplicas)
+		routing := strconv.Itoa(*shardID)
+		if *shardID == -1 {
+			routing = "all (round-robin)"
+		}
+		fmt.Printf("SharPer shards=%d, nodes per shard=%d, f per shard=%d, connected=%d, routing=%s\n",
+			shards, nodesPerShard, faultsPerShard, health.ConnectedReplicas, routing)
 	} else {
 		fmt.Printf("Cluster:     n=%d, f=%d, connected=%d\n", nodes, faults, health.ConnectedReplicas)
 	}
@@ -233,8 +253,11 @@ func main() {
 			clientID := fmt.Sprintf("bench-%s-worker-%04d", method, workerID)
 			for workflowNumber := range jobs {
 				workflowURL := baseURL
+				workflowShard := *shardID
 				clientGroup := ""
-				if len(proposedTargets) > 0 {
+				if method == "sharper" && workflowShard == -1 {
+					workflowShard = (workflowNumber - 1) % shards
+				} else if len(proposedTargets) > 0 {
 					target := proposedTargets[(workflowNumber-1)%len(proposedTargets)]
 					workflowURL = target.BaseURL
 					clientGroup = target.ClientGroup
@@ -243,7 +266,7 @@ func main() {
 					httpClient,
 					workflowURL,
 					method,
-					*shardID,
+					workflowShard,
 					clientGroup,
 					runID,
 					workflowNumber,
@@ -275,7 +298,11 @@ func main() {
 	})
 
 	resultSummary := summarize(method, nodes, faults, shards, nodesPerShard, faultsPerShard, workers, workflowRows, elapsed)
-	stem := fmt.Sprintf("e2e_%s_n%d_c%d_%s", method, nodes, workers, time.Now().UTC().Format("20060102_150405"))
+	topology := fmt.Sprintf("n%d", nodes)
+	if method == "proposed" {
+		topology = fmt.Sprintf("n%d_l2n%d", nodes, shards)
+	}
+	stem := fmt.Sprintf("e2e_%s_%s_c%d_%s", method, topology, workers, time.Now().UTC().Format("20060102_150405"))
 	workflowPath := filepath.Join(*outDir, stem+"_workflows.csv")
 	stepsPath := filepath.Join(*outDir, stem+"_steps.csv")
 	summaryPath := filepath.Join(*outDir, stem+"_summary.json")
@@ -372,6 +399,13 @@ func checkGateway(client *http.Client, baseURL, method string) (gatewayHealth, e
 	return health, nil
 }
 
+func workflowPackageID(method, basePackageID string, workflowNumber int) string {
+	if method != "proposed" {
+		return basePackageID
+	}
+	return fmt.Sprintf("%s-E%06d", basePackageID, workflowNumber)
+}
+
 func runWorkflow(
 	client *http.Client,
 	baseURL string,
@@ -387,6 +421,7 @@ func runWorkflow(
 	courierID string,
 ) workflowOutput {
 	workflowID := fmt.Sprintf("%s-w%06d", runID, workflowNumber)
+	packageID = workflowPackageID(method, packageID, workflowNumber)
 	started := time.Now()
 	record := workflowRecord{
 		Baseline:   method,
@@ -395,6 +430,9 @@ func runWorkflow(
 		WorkflowID: workflowID,
 		ClientID:   clientID,
 		StartedAt:  started.UTC().Format(time.RFC3339Nano),
+	}
+	if method == "sharper" {
+		record.SharPerShardID = strconv.Itoa(shardID)
 	}
 	steps := make([]stepRecord, 0, 6)
 	finish := func(success bool, err error) workflowOutput {
@@ -514,6 +552,7 @@ func summarize(method string, nodes, faults, shards, nodesPerShard, faultsPerSha
 	s := summary{
 		Baseline:           method,
 		Nodes:              nodes,
+		TotalNodes:         nodes,
 		Faults:             faults,
 		NumShards:          shards,
 		NodesPerShard:      nodesPerShard,
@@ -521,6 +560,9 @@ func summarize(method string, nodes, faults, shards, nodesPerShard, faultsPerSha
 		Concurrency:        concurrency,
 		RequestedWorkflows: len(rows),
 		ElapsedSeconds:     round3(elapsed.Seconds()),
+	}
+	if method == "proposed" {
+		s.TotalNodes += shards
 	}
 	latencies := make([]float64, 0, len(rows))
 	l2Latencies := make([]float64, 0, len(rows))
@@ -605,7 +647,7 @@ func writeWorkflowsCSV(path string, rows []workflowRecord) error {
 	defer file.Close()
 	w := csv.NewWriter(file)
 	defer w.Flush()
-	if err := w.Write([]string{"baseline", "l2_shard_id", "run_id", "workflow_id", "client_id", "started_at", "completed_at", "success", "initial_request_to_final_commit_ms", "l2_execution_latency_ms", "l1_settlement_latency_ms", "commit_block_height", "commit_tx_hash", "error"}); err != nil {
+	if err := w.Write([]string{"baseline", "l2_shard_id", "run_id", "workflow_id", "client_id", "started_at", "completed_at", "success", "initial_request_to_final_commit_ms", "l2_execution_latency_ms", "l1_settlement_latency_ms", "commit_block_height", "commit_tx_hash", "error", "sharper_shard_id"}); err != nil {
 		return err
 	}
 	for _, row := range rows {
@@ -613,7 +655,7 @@ func writeWorkflowsCSV(path string, rows []workflowRecord) error {
 			row.Baseline, row.L2ShardID, row.RunID, row.WorkflowID, row.ClientID, row.StartedAt, row.CompletedAt,
 			strconv.FormatBool(row.Success), strconv.FormatFloat(row.EndToEndLatencyMs, 'f', 3, 64),
 			strconv.FormatFloat(row.L2ExecutionMs, 'f', 3, 64), strconv.FormatFloat(row.L1SettlementMs, 'f', 3, 64),
-			strconv.FormatInt(row.CommitBlockHeight, 10), row.CommitTxHash, row.Error,
+			strconv.FormatInt(row.CommitBlockHeight, 10), row.CommitTxHash, row.Error, row.SharPerShardID,
 		}); err != nil {
 			return err
 		}

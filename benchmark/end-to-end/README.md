@@ -94,6 +94,8 @@ bash ./run-scenario.sh 56 --cpus 1.0 --memory 1g
 
 PBFT sets `f = floor((n-1)/3)` and requires `n-f` total replicas for prepare, commit, and reply quorums. The prepare threshold counts the primary’s pre-prepare plus `n-f-1` prepare messages. This preserves the PBFT condition `n >= 3f + 1` for the requested node counts, including counts above the minimum `3f+1` size. For SharPer, `--shard-id all` uses round-robin routing across all configured shards. Proposed runs also use round-robin routing across the L2 shards. L2 identifiers continue from `a` through `z`, then `aa` through `az`. Each workflow stays on its selected shard from start through commit.
 
+The PBFT HTTP gateway allows up to two minutes for each consensus request, matching the end-to-end client's default request timeout. Larger PBFT clusters can take longer to reach a quorum under concurrency 100.
+
 The runner builds the selected method’s Docker images and generates that run’s cluster configuration and Compose files in `runtime/`. It sets the same CPU and memory caps on the nodes, gateways, PostgreSQL services, and benchmark client. Run individual configurations one at a time on the same host. The runner removes the temporary stack and saves output and container logs under `records/` by default. Use `./run.sh … --out-dir PATH` to choose a results directory for an individual run.
 
 Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L1 `5000` through `5003`, and proposed L2 `7000` through `7051` for the 56-node scenario.

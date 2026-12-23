@@ -10,7 +10,7 @@ fi
 usage() {
   cat <<'EOF'
 Usage
-  bash ./run-scenario.sh <8|12|16|20|24> [--cpus VALUE] [--memory VALUE]
+  bash ./run-scenario.sh <8|12|16|20|24|28|36|40|48|56> [--cpus VALUE] [--memory VALUE]
 
 Runs SharPer, PBFT, and the proposed method sequentially for one scenario.
 Each method runs 100 workflows at concurrency 100 and saves its files under
@@ -30,9 +30,9 @@ fi
 TOTAL_NODES="$1"
 shift
 case "$TOTAL_NODES" in
-  8|12|16|20|24) ;;
+  8|12|16|20|24|28|36|40|48|56) ;;
   -h|--help) usage; exit 0 ;;
-  *) echo "Scenario must be one of 8, 12, 16, 20, or 24 nodes" >&2; usage >&2; exit 2 ;;
+  *) echo "Scenario must be one of 8, 12, 16, 20, 24, 28, 36, 40, 48, or 56 nodes" >&2; usage >&2; exit 2 ;;
 esac
 
 CPUS="1.0"

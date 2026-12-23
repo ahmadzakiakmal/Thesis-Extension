@@ -22,7 +22,7 @@ Options
   --pbft-nodes VALUE  PBFT replica count (minimum 4, default 10)
   --sharper-shards N  SharPer cluster count with four replicas each (default 3)
   --l1-nodes VALUE    Proposed-method L1 validator count (default 4, minimum 4)
-  --l2-nodes VALUE    Proposed-method L2 shard count (default 2, range 1-20)
+  --l2-nodes VALUE    Proposed-method L2 shard count (default 2, range 1-52)
   --shard-id VALUE    SharPer shard ID or 'all' for round-robin routing (default 0)
   --pkg VALUE         Package ID or proposed-method base ID (default PKG-001)
   --sig VALUE         Package signature
@@ -102,8 +102,8 @@ if [[ ! "$L1_NODES" =~ ^[1-9][0-9]*$ || "$L1_NODES" -lt 4 ]]; then
   echo "--l1-nodes must be an integer of at least 4" >&2
   exit 2
 fi
-if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 20 ]]; then
-  echo "--l2-nodes must be an integer from 1 through 20" >&2
+if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 52 ]]; then
+  echo "--l2-nodes must be an integer from 1 through 52" >&2
   exit 2
 fi
 if [[ -z "$CPUS" || -z "$MEMORY" ]]; then

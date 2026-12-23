@@ -46,14 +46,19 @@ The suite runs 100 workflows at concurrency 100 for each configuration. The defa
 | 16-node | 4 clusters × 4 replicas | 16 replicas, f = 5 | 4 L1 + 12 L2 |
 | 20-node | 5 clusters × 4 replicas | 20 replicas, f = 6 | 4 L1 + 16 L2 |
 | 24-node | 6 clusters × 4 replicas | 24 replicas, f = 7 | 4 L1 + 20 L2 |
+| 28-node | 7 clusters × 4 replicas | 28 replicas, f = 9 | 4 L1 + 24 L2 |
+| 36-node | 9 clusters × 4 replicas | 36 replicas, f = 11 | 4 L1 + 32 L2 |
+| 40-node | 10 clusters × 4 replicas | 40 replicas, f = 13 | 4 L1 + 36 L2 |
+| 48-node | 12 clusters × 4 replicas | 48 replicas, f = 15 | 4 L1 + 44 L2 |
+| 56-node | 14 clusters × 4 replicas | 56 replicas, f = 18 | 4 L1 + 52 L2 |
 
-### Run all five scenarios in one command
+### Run all ten scenarios in one command
 
 ```sh
 bash ./run-all.sh --cpus 1.0 --memory 1g
 ```
 
-The suite runs SharPer, PBFT, and the proposed method sequentially for each scenario in ascending node-count order. Each method tears down its Docker stack before the next one starts. The flags apply the same limits to all fifteen runs and can be omitted to use the defaults.
+The suite runs SharPer, PBFT, and the proposed method sequentially for each of the ten scenarios in ascending node-count order. Each method tears down its Docker stack before the next one starts. The flags apply the same limits to all thirty runs and can be omitted to use the defaults.
 
 Results from every run are written directly into the directory for that scenario.
 
@@ -64,6 +69,11 @@ records/
   scenario-16/
   scenario-20/
   scenario-24/
+  scenario-28/
+  scenario-36/
+  scenario-40/
+  scenario-48/
+  scenario-56/
 ```
 
 Each scenario directory holds the workflow CSVs, step CSVs, summary JSONs, and container logs for its three methods. A runner error stops the selected scenario and the all-scenarios command, preserving results already saved. Individual workflow failures are recorded in the summaries and the benchmark run continues.
@@ -76,17 +86,19 @@ Pass the total node count to run SharPer, PBFT, and the proposed method for only
 bash ./run-scenario.sh 8 --cpus 1.0 --memory 1g
 ```
 
-Choose `8`, `12`, `16`, `20`, or `24`. For example, run only the 24-node scenario with
+Choose `8`, `12`, `16`, `20`, `24`, `28`, `36`, `40`, `48`, or `56`. For example, run only the 56-node scenario with
 
 ```sh
-bash ./run-scenario.sh 24 --cpus 1.0 --memory 1g
+bash ./run-scenario.sh 56 --cpus 1.0 --memory 1g
 ```
 
-PBFT sets `f = floor((n-1)/3)` and requires `n-f` total replicas for prepare, commit, and reply quorums. The prepare threshold counts the primary’s pre-prepare plus `n-f-1` prepare messages. This preserves the PBFT condition `n >= 3f + 1` for the requested node counts, including counts above the minimum `3f+1` size. For SharPer, `--shard-id all` uses round-robin routing across all configured shards. Proposed runs also use round-robin routing across the L2 shards. Each workflow stays on its selected shard from start through commit.
+PBFT sets `f = floor((n-1)/3)` and requires `n-f` total replicas for prepare, commit, and reply quorums. The prepare threshold counts the primary’s pre-prepare plus `n-f-1` prepare messages. This preserves the PBFT condition `n >= 3f + 1` for the requested node counts, including counts above the minimum `3f+1` size. For SharPer, `--shard-id all` uses round-robin routing across all configured shards. Proposed runs also use round-robin routing across the L2 shards. L2 identifiers continue from `a` through `z`, then `aa` through `az`. Each workflow stays on its selected shard from start through commit.
 
 The runner builds the selected method’s Docker images and generates that run’s cluster configuration and Compose files in `runtime/`. It sets the same CPU and memory caps on the nodes, gateways, PostgreSQL services, and benchmark client. Run individual configurations one at a time on the same host. The runner removes the temporary stack and saves output and container logs under `records/` by default. Use `./run.sh … --out-dir PATH` to choose a results directory for an individual run.
 
-Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L1 `5000` through `5003`, and proposed L2 `7000` through `7019` for the 24-node scenario.
+Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L1 `5000` through `5003`, and proposed L2 `7000` through `7051` for the 56-node scenario.
+
+At 56 nodes, the proposed topology contains 4 L1 validators, 4 L1 PostgreSQL services, 52 L2 services, and 52 L2 PostgreSQL services. The benchmark client brings the total to 113 containers. A `1g` memory cap applies to each container and does not reserve 1 GiB from the host. The aggregate caps could reach 113 GiB if every container used its full limit. Actual feasibility depends on host memory and Docker overhead, so the largest workload needs a host with enough available RAM. The `1.0` CPU cap is also per container, and all containers share the host’s CPU capacity.
 
 The Compose files use `cpus` and `mem_limit`, which apply the equivalent Docker CPU quota and memory limit to every service container. The benchmark container receives explicit `docker run --cpus` and `--memory` flags. `--cpus` and `--memory` accept Docker-compatible values such as `1.5` and `2g`.
 

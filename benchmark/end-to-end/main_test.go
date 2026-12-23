@@ -65,8 +65,22 @@ func TestProposedShardTargetMapsEachIndexToPortAndClientGroup(t *testing.T) {
 	if final.BaseURL != "http://127.0.0.1:7019" || final.ClientGroup != "group-t" {
 		t.Fatalf("unexpected twentieth shard target: %+v", final)
 	}
-	if _, err := proposedShardTarget("http://127.0.0.1:7000", 20); err == nil {
-		t.Fatal("expected shard index 20 to be rejected")
+	firstMultiLetter, err := proposedShardTarget("http://127.0.0.1:7000", 26)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if firstMultiLetter.BaseURL != "http://127.0.0.1:7026" || firstMultiLetter.ClientGroup != "group-aa" {
+		t.Fatalf("unexpected twenty-seventh shard target: %+v", firstMultiLetter)
+	}
+	last, err = proposedShardTarget("http://127.0.0.1:7000", 51)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last.BaseURL != "http://127.0.0.1:7051" || last.ClientGroup != "group-az" {
+		t.Fatalf("unexpected fifty-second shard target: %+v", last)
+	}
+	if _, err := proposedShardTarget("http://127.0.0.1:7000", 52); err == nil {
+		t.Fatal("expected shard index 52 to be rejected")
 	}
 }
 

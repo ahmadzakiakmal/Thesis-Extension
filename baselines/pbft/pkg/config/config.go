@@ -7,7 +7,7 @@ import (
 )
 
 // SupportedClusterSizes lists standard PBFT sizes and end-to-end benchmark sizes.
-var SupportedClusterSizes = []int{4, 7, 8, 10, 12, 13, 16, 19, 20, 24}
+var SupportedClusterSizes = []int{4, 7, 8, 10, 12, 13, 16, 19, 20, 24, 28, 36, 40, 48, 56}
 
 // ReplicaConfig holds network and identity details for one PBFT replica.
 type ReplicaConfig struct {

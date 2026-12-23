@@ -25,8 +25,8 @@ if [[ ! "$L1_NODES" =~ ^[1-9][0-9]*$ || "$L1_NODES" -lt 4 ]]; then
   echo "L1 validator count must be an integer of at least 4" >&2
   exit 2
 fi
-if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 20 ]]; then
-  echo "L2 shard count must be an integer from 1 through 20" >&2
+if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 52 ]]; then
+  echo "L2 shard count must be an integer from 1 through 52" >&2
   exit 2
 fi
 if [[ ! "$WORKFLOWS" =~ ^[1-9][0-9]*$ ]]; then
@@ -84,9 +84,16 @@ EOF
 cat > "$L2_LIMITS" <<EOF
 services:
 EOF
-letters=(a b c d e f g h i j k l m n o p q r s t)
+shard_suffix_for_index() {
+  local index="$1" suffix="" alphabet="abcdefghijklmnopqrstuvwxyz"
+  while (( index >= 0 )); do
+    suffix="${alphabet:$((index % 26)):1}${suffix}"
+    index=$((index / 26 - 1))
+  done
+  printf '%s' "$suffix"
+}
 for ((index = 0; index < L2_NODES; index++)); do
-  letter="${letters[$index]}"
+  letter="$(shard_suffix_for_index "$index")"
   cat >> "$L2_LIMITS" <<EOF
   l2-shard-${letter}:
     cpus: ${CPUS}

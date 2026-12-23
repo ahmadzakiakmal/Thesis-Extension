@@ -143,8 +143,8 @@ func main() {
 	}
 	var proposedTargets []proposedTarget
 	if method == "proposed" {
-		if *shardCount < 0 || *shardCount > 20 {
-			fatalf("-shards must be between 0 and 20")
+		if *shardCount < 0 || *shardCount > 52 {
+			fatalf("-shards must be between 0 and 52")
 		}
 		proposedTargets = make([]proposedTarget, 0, *shardCount)
 		for shardIndex := 0; shardIndex < *shardCount; shardIndex++ {
@@ -344,8 +344,8 @@ func parseBaseURL(raw string) (string, error) {
 }
 
 func proposedShardTarget(baseURL string, shardIndex int) (proposedTarget, error) {
-	if shardIndex < 0 || shardIndex >= 20 {
-		return proposedTarget{}, errors.New("shard index must be between 0 and 19")
+	if shardIndex < 0 || shardIndex >= 52 {
+		return proposedTarget{}, errors.New("shard index must be between 0 and 51")
 	}
 	u, err := url.Parse(baseURL)
 	if err != nil {
@@ -363,8 +363,20 @@ func proposedShardTarget(baseURL string, shardIndex int) (proposedTarget, error)
 	u.Fragment = ""
 	return proposedTarget{
 		BaseURL:     strings.TrimRight(u.String(), "/"),
-		ClientGroup: fmt.Sprintf("group-%c", 'a'+shardIndex),
+		ClientGroup: "group-" + shardSuffix(shardIndex),
 	}, nil
+}
+
+func shardSuffix(index int) string {
+	var suffix []byte
+	for index >= 0 {
+		suffix = append(suffix, byte('a'+index%26))
+		index = index/26 - 1
+	}
+	for left, right := 0, len(suffix)-1; left < right; left, right = left+1, right-1 {
+		suffix[left], suffix[right] = suffix[right], suffix[left]
+	}
+	return string(suffix)
 }
 
 func checkGateway(client *http.Client, baseURL, method string) (gatewayHealth, error) {

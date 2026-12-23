@@ -95,7 +95,7 @@ func TestClusterSizeValidation(t *testing.T) {
 }
 
 func TestPBFTQuorumsForBenchmarkScenarioSizes(t *testing.T) {
-	for _, n := range []int{8, 12, 16, 20, 24} {
+	for _, n := range []int{8, 12, 16, 20, 24, 28, 36, 40, 48, 56} {
 		cfg, err := config.DefaultClusterConfig(n, "", 0, 0, 0)
 		if err != nil {
 			t.Fatalf("DefaultClusterConfig(%d): %v", n, err)

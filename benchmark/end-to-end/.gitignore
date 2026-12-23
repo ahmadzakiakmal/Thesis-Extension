@@ -1,2 +1,5 @@
 /runtime/
-/records/
+/records/*
+!/records/scenario-*/
+/records/scenario-*/*
+!/records/scenario-*/.gitkeep

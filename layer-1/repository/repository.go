@@ -177,7 +177,7 @@ func configuredL2ShardCount() int {
 	}
 
 	count, err := strconv.Atoi(raw)
-	if err != nil || count < 1 || count > 20 {
+	if err != nil || count < 1 || count > 52 {
 		log.Printf("Invalid L1_SHARD_COUNT %q, using default %d", raw, defaultShardCount)
 		return defaultShardCount
 	}
@@ -187,13 +187,13 @@ func configuredL2ShardCount() int {
 func buildShardSeed(count int) []models.ShardInfo {
 	shards := make([]models.ShardInfo, 0, count)
 	for index := 0; index < count; index++ {
-		letter := string(rune('a' + index))
-		shardID := "shard-" + letter
+		suffix := shardSuffix(index)
+		shardID := "shard-" + suffix
 		shards = append(shards, models.ShardInfo{
 			ShardID:     shardID,
-			ClientGroup: "group-" + letter,
-			L2NodeID:    "l2-node-" + letter,
-			L2Endpoint:  "http://l2-shard-" + letter + ":7000",
+			ClientGroup: "group-" + suffix,
+			L2NodeID:    "l2-node-" + suffix,
+			L2Endpoint:  "http://l2-shard-" + suffix + ":7000",
 			Status:      "active",
 		})
 	}
@@ -214,10 +214,10 @@ func buildOperatorSeed(shardCount int) []models.Operator {
 
 	operators := make([]models.Operator, 0, shardCount*2)
 	for index := 0; index < shardCount*2; index++ {
-		letter := string(rune('a' + index/2))
+		suffix := shardSuffix(index / 2)
 		if index < len(operatorTemplates) {
 			operator := operatorTemplates[index]
-			operator.ShardID = "shard-" + letter
+			operator.ShardID = "shard-" + suffix
 			operators = append(operators, operator)
 			continue
 		}
@@ -227,10 +227,22 @@ func buildOperatorSeed(shardCount int) []models.Operator {
 			Name:        fmt.Sprintf("Warehouse Operator %03d", index+1),
 			Role:        "Standard",
 			AccessLevel: "Standard",
-			ShardID:     "shard-" + letter,
+			ShardID:     "shard-" + suffix,
 		})
 	}
 	return operators
+}
+
+func shardSuffix(index int) string {
+	var suffix []byte
+	for index >= 0 {
+		suffix = append(suffix, byte('a'+index%26))
+		index = index/26 - 1
+	}
+	for left, right := 0, len(suffix)-1; left < right; left, right = left+1, right-1 {
+		suffix[left], suffix[right] = suffix[right], suffix[left]
+	}
+	return string(suffix)
 }
 
 // SetupRpcClient configures the RPC client for BFT consensus

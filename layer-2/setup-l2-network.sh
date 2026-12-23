@@ -18,14 +18,25 @@ while getopts "n:" opt; do
   esac
 done
 
+if ! [[ "$NODE_COUNT" =~ ^[1-9][0-9]*$ ]] || (( NODE_COUNT > 52 )); then
+    echo "L2 shard count must be an integer from 1 through 52" >&2
+    exit 2
+fi
+
 echo "=========================================="
 echo "  L2 Shard Network Setup"
 echo "=========================================="
 echo "Number of L2 shards: $NODE_COUNT"
 echo ""
 
-# Generate shard names (a, b, c, d, e, f, ...)
-SHARD_LETTERS=("a" "b" "c" "d" "e" "f" "g" "h" "i" "j" "k" "l" "m" "n" "o" "p" "q" "r" "s" "t")
+shard_suffix_for_index() {
+    local index="$1" suffix="" alphabet="abcdefghijklmnopqrstuvwxyz"
+    while (( index >= 0 )); do
+        suffix="${alphabet:$((index % 26)):1}${suffix}"
+        index=$((index / 26 - 1))
+    done
+    printf '%s' "$suffix"
+}
 
 # Start generating docker-compose.yml
 cat > "./docker-compose.yml" << 'EOL'
@@ -34,7 +45,7 @@ EOL
 
 # Generate each L2 shard
 for i in $(seq 0 $((NODE_COUNT - 1))); do
-    SHARD_LETTER=${SHARD_LETTERS[$i]}
+    SHARD_LETTER=$(shard_suffix_for_index "$i")
     SHARD_ID="shard-${SHARD_LETTER}"
     CLIENT_GROUP="group-${SHARD_LETTER}"
     L2_NODE_ID="l2-node-${SHARD_LETTER}"
@@ -93,7 +104,7 @@ EOL
 
 # Add volumes
 for i in $(seq 0 $((NODE_COUNT - 1))); do
-    SHARD_LETTER=${SHARD_LETTERS[$i]}
+    SHARD_LETTER=$(shard_suffix_for_index "$i")
     cat >> "./docker-compose.yml" << EOL
   l2-postgres-data-${SHARD_LETTER}:
 EOL
@@ -105,7 +116,7 @@ echo "   Generated docker-compose.yml with $NODE_COUNT shards"
 echo ""
 echo "Shards configured:"
 for i in $(seq 0 $((NODE_COUNT - 1))); do
-    SHARD_LETTER=${SHARD_LETTERS[$i]}
+    SHARD_LETTER=$(shard_suffix_for_index "$i")
     HTTP_PORT=$((BASE_HTTP_PORT + i))
     echo "  - shard-${SHARD_LETTER} (group-${SHARD_LETTER}): http://localhost:${HTTP_PORT}"
 done

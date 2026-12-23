@@ -1,0 +1,25 @@
+e2e-sharper-20261221102747-988423-sharper-node0  | 2026/12/21 10:27:48 SharPer replica 0 (shard=0 local=0, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node0  | 2026/12/21 10:27:48 P2P=[::]:24000 client=[::]:25000 HTTP=http://0.0.0.0:26000
+e2e-sharper-20261221102747-988423-sharper-node10  | 2026/12/21 10:27:48 SharPer replica 10 (shard=2 local=2, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node2   | 2026/12/21 10:27:48 SharPer replica 2 (shard=0 local=2, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node10  | 2026/12/21 10:27:48 P2P=[::]:24010 client=[::]:25010 HTTP=http://0.0.0.0:26010
+e2e-sharper-20261221102747-988423-sharper-node2   | 2026/12/21 10:27:48 P2P=[::]:24002 client=[::]:25002 HTTP=http://0.0.0.0:26002
+e2e-sharper-20261221102747-988423-sharper-node11  | 2026/12/21 10:27:48 SharPer replica 11 (shard=2 local=3, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node11  | 2026/12/21 10:27:48 P2P=[::]:24011 client=[::]:25011 HTTP=http://0.0.0.0:26011
+e2e-sharper-20261221102747-988423-sharper-node6   | 2026/12/21 10:27:48 SharPer replica 6 (shard=1 local=2, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node6    | 2026/12/21 10:27:48 P2P=[::]:24006 client=[::]:25006 HTTP=http://0.0.0.0:26006
+e2e-sharper-20261221102747-988423-sharper-gateway  | 2026/12/21 10:27:48 SharPer gateway listening on :8081 (S=3 n_i=4 f_i=1)
+e2e-sharper-20261221102747-988423-sharper-node8    | 2026/12/21 10:27:48 SharPer replica 8 (shard=2 local=0, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node8    | 2026/12/21 10:27:48 P2P=[::]:24008 client=[::]:25008 HTTP=http://0.0.0.0:26008
+e2e-sharper-20261221102747-988423-sharper-node3    | 2026/12/21 10:27:48 SharPer replica 3 (shard=0 local=3, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node3    | 2026/12/21 10:27:48 P2P=[::]:24003 client=[::]:25003 HTTP=http://0.0.0.0:26003
+e2e-sharper-20261221102747-988423-sharper-node7    | 2026/12/21 10:27:48 SharPer replica 7 (shard=1 local=3, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node1    | 2026/12/21 10:27:48 SharPer replica 1 (shard=0 local=1, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node7    | 2026/12/21 10:27:48 P2P=[::]:24007 client=[::]:25007 HTTP=http://0.0.0.0:26007
+e2e-sharper-20261221102747-988423-sharper-node5    | 2026/12/21 10:27:48 SharPer replica 5 (shard=1 local=1, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node5    | 2026/12/21 10:27:48 P2P=[::]:24005 client=[::]:25005 HTTP=http://0.0.0.0:26005
+e2e-sharper-20261221102747-988423-sharper-node1    | 2026/12/21 10:27:48 P2P=[::]:24001 client=[::]:25001 HTTP=http://0.0.0.0:26001
+e2e-sharper-20261221102747-988423-sharper-node4    | 2026/12/21 10:27:48 SharPer replica 4 (shard=1 local=0, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node9    | 2026/12/21 10:27:48 SharPer replica 9 (shard=2 local=1, S=3 n_i=4 f_i=1) started
+e2e-sharper-20261221102747-988423-sharper-node4    | 2026/12/21 10:27:48 P2P=[::]:24004 client=[::]:25004 HTTP=http://0.0.0.0:26004
+e2e-sharper-20261221102747-988423-sharper-node9    | 2026/12/21 10:27:48 P2P=[::]:24009 client=[::]:25009 HTTP=http://0.0.0.0:26009

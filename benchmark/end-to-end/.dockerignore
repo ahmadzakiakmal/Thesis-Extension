@@ -1,5 +1,4 @@
 .git
-records
 runtime
 README.md
 main_test.go

@@ -1,0 +1,36 @@
+e2e-pbft-20261222082035-1044813-pbft-node1  | 2026/12/22 08:20:43 === PBFT Replica 1/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node4  | 2026/12/22 08:20:43 === PBFT Replica 4/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node5  | 2026/12/22 08:20:43 === PBFT Replica 5/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node1  | 2026/12/22 08:20:43   P2P Listen:    [::]:11001
+e2e-pbft-20261222082035-1044813-pbft-node1    | 2026/12/22 08:20:43   Client Listen: [::]:12001
+e2e-pbft-20261222082035-1044813-pbft-node1    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13001
+e2e-pbft-20261222082035-1044813-pbft-node1    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node1/state.db
+e2e-pbft-20261222082035-1044813-pbft-node0  | 2026/12/22 08:20:43 === PBFT Replica 0/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node6  | 2026/12/22 08:20:43 === PBFT Replica 6/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node4    | 2026/12/22 08:20:43   P2P Listen:    [::]:11004
+e2e-pbft-20261222082035-1044813-pbft-gateway  | 2026/12/22 08:20:43 PBFT HTTP Gateway listening on :8080 (n=7, f=2, connected=7)
+e2e-pbft-20261222082035-1044813-pbft-node2    | 2026/12/22 08:20:43 === PBFT Replica 2/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node2    | 2026/12/22 08:20:43   P2P Listen:    [::]:11002
+e2e-pbft-20261222082035-1044813-pbft-node2    | 2026/12/22 08:20:43   Client Listen: [::]:12002
+e2e-pbft-20261222082035-1044813-pbft-node4    | 2026/12/22 08:20:43   Client Listen: [::]:12004
+e2e-pbft-20261222082035-1044813-pbft-node4    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13004
+e2e-pbft-20261222082035-1044813-pbft-node6    | 2026/12/22 08:20:43   P2P Listen:    [::]:11006
+e2e-pbft-20261222082035-1044813-pbft-node0    | 2026/12/22 08:20:43   P2P Listen:    [::]:11000
+e2e-pbft-20261222082035-1044813-pbft-node0    | 2026/12/22 08:20:43   Client Listen: [::]:12000
+e2e-pbft-20261222082035-1044813-pbft-node0    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13000
+e2e-pbft-20261222082035-1044813-pbft-node0    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node0/state.db
+e2e-pbft-20261222082035-1044813-pbft-node6    | 2026/12/22 08:20:43   Client Listen: [::]:12006
+e2e-pbft-20261222082035-1044813-pbft-node6    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13006
+e2e-pbft-20261222082035-1044813-pbft-node6    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node6/state.db
+e2e-pbft-20261222082035-1044813-pbft-node5    | 2026/12/22 08:20:43   P2P Listen:    [::]:11005
+e2e-pbft-20261222082035-1044813-pbft-node4    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node4/state.db
+e2e-pbft-20261222082035-1044813-pbft-node5    | 2026/12/22 08:20:43   Client Listen: [::]:12005
+e2e-pbft-20261222082035-1044813-pbft-node5    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13005
+e2e-pbft-20261222082035-1044813-pbft-node5    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node5/state.db
+e2e-pbft-20261222082035-1044813-pbft-node2    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13002
+e2e-pbft-20261222082035-1044813-pbft-node2    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node2/state.db
+e2e-pbft-20261222082035-1044813-pbft-node3    | 2026/12/22 08:20:43 === PBFT Replica 3/7 Started (f=2) ===
+e2e-pbft-20261222082035-1044813-pbft-node3    | 2026/12/22 08:20:43   P2P Listen:    [::]:11003
+e2e-pbft-20261222082035-1044813-pbft-node3    | 2026/12/22 08:20:43   Client Listen: [::]:12003
+e2e-pbft-20261222082035-1044813-pbft-node3    | 2026/12/22 08:20:43   HTTP Metrics:  http://0.0.0.0:13003
+e2e-pbft-20261222082035-1044813-pbft-node3    | 2026/12/22 08:20:43   bbolt DB:      /app/data/node3/state.db

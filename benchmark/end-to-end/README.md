@@ -98,7 +98,7 @@ The PBFT HTTP gateway allows up to two minutes for each consensus request, match
 
 The runner builds the selected method’s Docker images and generates that run’s cluster configuration and Compose files in `runtime/`. It sets the same CPU and memory caps on the nodes, gateways, PostgreSQL services, and benchmark client. Run individual configurations one at a time on the same host. The runner removes the temporary stack and saves output and container logs under `records/` by default. Use `./run.sh … --out-dir PATH` to choose a results directory for an individual run.
 
-Keep the host ports mapped by the selected Compose file free before a run. The main HTTP ports are PBFT `8080`, SharPer `8081`, proposed L1 `5000` through `5003`, and proposed L2 `7000` through `7051` for the 56-node scenario.
+PBFT replica ports stay inside that run's Docker network, and its gateway uses an automatically assigned loopback host port. SharPer uses host port `8081`. Proposed runs map L1 ports `5000` through `5003` and L2 ports `7000` through `7051` for the 56-node scenario, so keep those ports free before running those methods.
 
 At 56 nodes, the proposed topology contains 4 L1 validators, 4 L1 PostgreSQL services, 52 L2 services, and 52 L2 PostgreSQL services. The benchmark client brings the total to 113 containers. A `1g` memory cap applies to each container and does not reserve 1 GiB from the host. The aggregate caps could reach 113 GiB if every container used its full limit. Actual feasibility depends on host memory and Docker overhead, so the largest workload needs a host with enough available RAM. The `1.0` CPU cap is also per container, and all containers share the host’s CPU capacity.
 

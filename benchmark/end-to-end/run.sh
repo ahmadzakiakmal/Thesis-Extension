@@ -211,9 +211,9 @@ case "$METHOD" in
   pbft|sharper)
     BASELINE_DIR="$REPO_ROOT/baselines/$METHOD"
     if [[ "$METHOD" == "pbft" ]]; then
-      bash "$BASELINE_DIR/scripts/setup-cluster.sh" --nodes "$PBFT_NODES" --output-dir "$RUNTIME_DIR"
+      bash "$BASELINE_DIR/scripts/setup-cluster.sh" --nodes "$PBFT_NODES" \
+        --output-dir "$RUNTIME_DIR" --dynamic-gateway-port
       BENCHMARK_NODES="$PBFT_NODES"
-      ENDPOINT="http://127.0.0.1:8080"
     else
       bash "$BASELINE_DIR/scripts/setup-cluster.sh" --shards "$SHARPER_SHARDS" \
         --nodes-per-shard "$SHARPER_NODES_PER_SHARD" --output-dir "$RUNTIME_DIR"
@@ -237,6 +237,15 @@ case "$METHOD" in
     docker build -t "${METHOD}-baseline:latest" "$BASELINE_DIR"
     BASELINE_STARTED="true"
     "${BASELINE_COMPOSE[@]}" up -d
+    if [[ "$METHOD" == "pbft" ]]; then
+      GATEWAY_BINDING="$("${BASELINE_COMPOSE[@]}" port pbft-gateway 8080)"
+      GATEWAY_HOST_PORT="${GATEWAY_BINDING##*:}"
+      if [[ ! "$GATEWAY_HOST_PORT" =~ ^[0-9]+$ ]]; then
+        echo "Failed to determine the PBFT gateway's published host port from '$GATEWAY_BINDING'" >&2
+        exit 1
+      fi
+      ENDPOINT="http://127.0.0.1:${GATEWAY_HOST_PORT}"
+    fi
     wait_for_url "$ENDPOINT/health"
     ;;
   proposed)

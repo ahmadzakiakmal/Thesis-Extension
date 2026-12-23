@@ -46,7 +46,7 @@ func envBool(key string, fallback bool) bool {
 
 func main() {
 	nodeID := flag.Int("id", envInt("PBFT_NODE_ID", 0), "Replica ID (0..n-1)")
-	clusterSize := flag.Int("n", envInt("PBFT_CLUSTER_SIZE", 4), "Cluster size n = 3f + 1 (4, 7, 10, 13, 16, 19)")
+	clusterSize := flag.Int("n", envInt("PBFT_CLUSTER_SIZE", 4), "Cluster size n >= 3f + 1 (minimum 4)")
 	configPath := flag.String("config", envStr("PBFT_CLUSTER_CONFIG", ""), "Path to cluster JSON config")
 	hostPrefix := flag.String("host-prefix", envStr("PBFT_HOST_PREFIX", ""), "Host prefix when generating config (e.g., pbft-node for Docker)")
 	dataDir := flag.String("data-dir", envStr("PBFT_DATA_DIR", ""), "Directory for bbolt state.db (default ./data/node{id})")

@@ -12,6 +12,23 @@ func TestBuildShardSeedSupportsSixL2Shards(t *testing.T) {
 	}
 }
 
+func TestBuildShardSeedSupportsTwentyL2Shards(t *testing.T) {
+	shards := buildShardSeed(20)
+	if len(shards) != 20 {
+		t.Fatalf("got %d seeded shards, want 20", len(shards))
+	}
+	if shards[19].ShardID != "shard-t" || shards[19].ClientGroup != "group-t" || shards[19].L2NodeID != "l2-node-t" || shards[19].L2Endpoint != "http://l2-shard-t:7000" {
+		t.Fatalf("unexpected twentieth shard seed: %+v", shards[19])
+	}
+}
+
+func TestConfiguredL2ShardCountAllowsTwenty(t *testing.T) {
+	t.Setenv("L1_SHARD_COUNT", "20")
+	if got := configuredL2ShardCount(); got != 20 {
+		t.Fatalf("configured L2 shard count = %d, want 20", got)
+	}
+}
+
 func TestBuildOperatorSeedMatchesConfiguredShardCount(t *testing.T) {
 	operators := buildOperatorSeed(6)
 	if len(operators) != 12 {

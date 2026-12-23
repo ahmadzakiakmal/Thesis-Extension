@@ -21,14 +21,14 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     *)
-      echo "Usage: $0 [-n 4|7|10|13|16|19] [--output-dir DIR]"
+      echo "Usage: $0 [-n REPLICA_COUNT (minimum 4)] [--output-dir DIR]"
       exit 1
       ;;
   esac
 done
 
-if [[ "$NODES" -lt 4 ]] || [[ $(( (NODES - 1) % 3 )) -ne 0 ]]; then
-  echo "Error: PBFT cluster size n=$NODES must satisfy n >= 4 and n = 3f + 1 (e.g., 4, 7, 10, 13, 16, 19)."
+if [[ ! "$NODES" =~ ^[1-9][0-9]*$ || "$NODES" -lt 4 ]]; then
+  echo "Error: PBFT cluster size must be an integer of at least 4, got '$NODES'."
   exit 1
 fi
 

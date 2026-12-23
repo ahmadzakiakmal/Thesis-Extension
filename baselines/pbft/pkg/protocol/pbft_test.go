@@ -87,9 +87,23 @@ func TestClusterSizeValidation(t *testing.T) {
 			t.Errorf("expected n=%d to be valid, got error: %v", n, err)
 		}
 	}
-	for _, invalid := range []int{0, 1, 2, 3, 5, 6, 8, 9} {
+	for _, invalid := range []int{0, 1, 2, 3} {
 		if err := config.ValidateClusterSize(invalid); err == nil {
 			t.Errorf("expected n=%d to fail validation", invalid)
+		}
+	}
+}
+
+func TestPBFTQuorumsForBenchmarkScenarioSizes(t *testing.T) {
+	for _, n := range []int{8, 12, 16, 20, 24} {
+		cfg, err := config.DefaultClusterConfig(n, "", 0, 0, 0)
+		if err != nil {
+			t.Fatalf("DefaultClusterConfig(%d): %v", n, err)
+		}
+		faults := (n - 1) / 3
+		if cfg.F != faults || cfg.PrepareQuorum() != n-faults-1 || cfg.CommitQuorum() != n-faults || cfg.ReplyQuorum() != n-faults {
+			t.Errorf("n=%d has f=%d prepare=%d commit=%d reply=%d, want f=%d prepare=%d commit=%d reply=%d",
+				n, cfg.F, cfg.PrepareQuorum(), cfg.CommitQuorum(), cfg.ReplyQuorum(), faults, n-faults-1, n-faults, n-faults)
 		}
 	}
 }
@@ -146,8 +160,8 @@ func TestPBFTFullWorkflowAndStorageStats(t *testing.T) {
 }
 
 func TestPBFTByzantineFaultTolerance(t *testing.T) {
-	// n = 7 tolerates f = 2 Byzantine nodes (requires 2f+1 = 5 matching replies).
-	cfg, nodes, _, cleanup := startTestCluster(t, 7, 2000)
+	// n = 8 tolerates f = 2 Byzantine nodes and requires n-f = 6 matching replies.
+	cfg, nodes, _, cleanup := startTestCluster(t, 8, 2000)
 	defer cleanup()
 
 	// Make f=2 replicas Byzantine: one silent, one sending corrupted reply digests.
@@ -171,7 +185,7 @@ func TestPBFTByzantineFaultTolerance(t *testing.T) {
 		t.Fatalf("expected 6 steps, got %d", len(steps))
 	}
 
-	// Introducing an (f+1)-th fault prevents reaching 2f+1 = 5 matching replies.
+	// Introducing an (f+1)-th fault prevents reaching n-f = 6 matching replies.
 	nodes[3].SetFaultMode(protocol.FaultSilent)
 	shortCtx, shortCancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
 	defer shortCancel()
@@ -182,7 +196,7 @@ func TestPBFTByzantineFaultTolerance(t *testing.T) {
 		Body:   `{"operator_id":"OPR-001"}`,
 	})
 	if err == nil {
-		t.Fatalf("expected quorum timeout when f+1=3 replicas are faulty on n=7")
+		t.Fatalf("expected quorum timeout when f+1=3 replicas are faulty on n=8")
 	}
 }
 

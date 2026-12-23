@@ -59,7 +59,7 @@ type BenchmarkSummary struct {
 func main() {
 	mode := flag.String("mode", "latency", "Benchmark mode: latency, concurrency, sweep")
 	iterations := flag.Int("n", 100, "Number of workflow iterations (per configuration / total across workers)")
-	nodes := flag.Int("nodes", 4, "Cluster size n = 3f + 1 (4, 7, 10, 13, 16, 19)")
+	nodes := flag.Int("nodes", 4, "Cluster size n >= 3f + 1 (minimum 4)")
 	configPath := flag.String("config", "", "Path to cluster JSON config (optional; defaults to localhost DefaultClusterConfig)")
 	concurrency := flag.Int("concurrency", 1, "Number of concurrent clients")
 	sweepList := flag.String("sweep", "1,10,25,50,100", "Comma-separated concurrency levels for -mode=sweep")
@@ -130,7 +130,7 @@ func main() {
 	}()
 
 	if connected := clients[0].ConnectedReplicas(); connected < cfg.ReplyQuorum() {
-		log.Fatalf("only %d/%d replicas reachable (need at least 2f+1=%d)", connected, cfg.N, cfg.ReplyQuorum())
+		log.Fatalf("only %d/%d replicas reachable (need at least n-f=%d)", connected, cfg.N, cfg.ReplyQuorum())
 	}
 
 	for _, conc := range levels {

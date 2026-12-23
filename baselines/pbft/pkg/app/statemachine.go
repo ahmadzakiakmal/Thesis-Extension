@@ -25,7 +25,7 @@ type AppResponse struct {
 }
 
 // ExecutionContext provides deterministic consensus metadata so all replicas produce
-// identical IDs, hashes, timestamps, and responses for 2f+1 client reply matching.
+// identical IDs, hashes, timestamps, and responses for n-f client reply matching.
 type ExecutionContext struct {
 	View              uint64
 	Seq               uint64

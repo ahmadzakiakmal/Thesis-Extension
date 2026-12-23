@@ -143,8 +143,8 @@ func main() {
 	}
 	var proposedTargets []proposedTarget
 	if method == "proposed" {
-		if *shardCount < 0 || *shardCount > 16 {
-			fatalf("-shards must be between 0 and 16")
+		if *shardCount < 0 || *shardCount > 20 {
+			fatalf("-shards must be between 0 and 20")
 		}
 		proposedTargets = make([]proposedTarget, 0, *shardCount)
 		for shardIndex := 0; shardIndex < *shardCount; shardIndex++ {
@@ -344,8 +344,8 @@ func parseBaseURL(raw string) (string, error) {
 }
 
 func proposedShardTarget(baseURL string, shardIndex int) (proposedTarget, error) {
-	if shardIndex < 0 || shardIndex >= 16 {
-		return proposedTarget{}, errors.New("shard index must be between 0 and 15")
+	if shardIndex < 0 || shardIndex >= 20 {
+		return proposedTarget{}, errors.New("shard index must be between 0 and 19")
 	}
 	u, err := url.Parse(baseURL)
 	if err != nil {

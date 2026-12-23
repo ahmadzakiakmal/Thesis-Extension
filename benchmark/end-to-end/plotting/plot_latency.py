@@ -5,8 +5,10 @@ The SVG is written beside this script. No third-party packages are needed.
 """
 
 import argparse
+from datetime import datetime
 import json
 import math
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -20,24 +22,37 @@ CONFIGS = {
 }
 
 
+def latest_summary(records, config):
+    """Select by the run timestamp in the filename, including nested records."""
+    candidates = []
+    for path in records.rglob("e2e_" + config + "_c100_*_summary.json"):
+        match = re.search(r"_(\d{8}_\d{6})_summary\.json$", path.name)
+        if match:
+            timestamp = datetime.strptime(match.group(1), "%Y%m%d_%H%M%S")
+            candidates.append((timestamp, path.stat().st_mtime_ns, str(path), path))
+    if not candidates:
+        raise ValueError("No timestamped c100 summary found for " + config)
+    # Modification time and path provide deterministic tie-breaking for equal run timestamps.
+    return max(candidates)[-1]
+
+
 def load_summaries(records):
     summaries = {}
     for method, configs in CONFIGS.items():
         for scenario, config in zip((8, 12), configs):
-            matches = sorted(records.glob("e2e_" + config + "_c100_*_summary.json"))
-            if len(matches) != 1:
-                raise ValueError("Expected one summary for {}, found {}".format(config, len(matches)))
-            data = json.loads(matches[0].read_text(encoding="utf-8"))
+            source = latest_summary(records, config)
+            print("{}-node {}: {}".format(scenario, method, source))
+            data = json.loads(source.read_text(encoding="utf-8"))
             # PBFT uses 7 and 10 replicas for the nominal 8- and 12-node scenarios.
             expected_nodes = {8: 7, 12: 10}[scenario] if method == "PBFT" else scenario
             if (data["baseline"] != method.lower() or data["concurrency"] != 100
                     or data["total_nodes"] != expected_nodes):
-                raise ValueError("Unexpected configuration in " + str(matches[0]))
+                raise ValueError("Unexpected configuration in " + str(source))
             for field in (["avg_end_to_end_latency_ms", "avg_l2_execution_latency_ms"]
                           if method == "Proposed" else ["avg_end_to_end_latency_ms"]):
                 value = data[field]
                 if not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
-                    raise ValueError("Invalid {} in {}".format(field, matches[0]))
+                    raise ValueError("Invalid {} in {}".format(field, source))
             summaries[method, scenario] = data
     return summaries
 

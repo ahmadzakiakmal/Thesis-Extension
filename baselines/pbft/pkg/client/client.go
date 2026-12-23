@@ -20,7 +20,7 @@ import (
 )
 
 // Client manages persistent connections to all n PBFT replicas and confirms
-// each operation only after collecting 2f+1 matching signed Reply messages.
+// each operation only after collecting n-f matching signed Reply messages.
 type Client struct {
 	cfg         *config.ClusterConfig
 	muxID       string
@@ -99,7 +99,7 @@ func NewClient(cfg *config.ClusterConfig, muxID string) (*Client, error) {
 		go c.maintainReplicaConn(rc)
 	}
 
-	// Wait briefly for initial connections (at least 2f+1 replicas) to establish.
+	// Wait briefly for initial connections (at least n-f replicas) to establish.
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		if c.ConnectedReplicas() >= cfg.ReplyQuorum() {
@@ -147,7 +147,7 @@ func (c *Client) NextReqID(prefix string) string {
 	return fmt.Sprintf("%s-%d-%d", prefix, time.Now().UnixNano(), n)
 }
 
-// Execute sends op through full PBFT consensus and waits for 2f+1 matching replies.
+// Execute sends op through full PBFT consensus and waits for n-f matching replies.
 // Returned latency is strictly L = t_res - t_req.
 func (c *Client) Execute(ctx context.Context, clientID, reqID string, op app.AppRequest) (app.AppResponse, time.Duration, error) {
 	if reqID == "" {

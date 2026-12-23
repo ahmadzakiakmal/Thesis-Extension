@@ -6,8 +6,8 @@ import (
 	"os"
 )
 
-// SupportedClusterSizes lists the standard PBFT configurations (n = 3f + 1).
-var SupportedClusterSizes = []int{4, 7, 10, 13, 16, 19}
+// SupportedClusterSizes lists standard PBFT sizes and end-to-end benchmark sizes.
+var SupportedClusterSizes = []int{4, 7, 8, 10, 12, 13, 16, 19, 20, 24}
 
 // ReplicaConfig holds network and identity details for one PBFT replica.
 type ReplicaConfig struct {
@@ -55,13 +55,11 @@ func FaultTolerance(n int) int {
 	return (n - 1) / 3
 }
 
-// ValidateClusterSize verifies n >= 4 and n == 3f + 1.
+// ValidateClusterSize verifies n >= 4. FaultTolerance uses the largest f
+// satisfying n >= 3f + 1, and quorum sizes account for any extra replicas.
 func ValidateClusterSize(n int) error {
 	if n < 4 {
-		return fmt.Errorf("PBFT requires at least 4 nodes (n=3f+1), got %d", n)
-	}
-	if (n-1)%3 != 0 {
-		return fmt.Errorf("invalid PBFT cluster size n=%d: must satisfy n = 3f + 1 (e.g., 4, 7, 10, 13, 16, 19)", n)
+		return fmt.Errorf("PBFT requires at least 4 nodes, got %d", n)
 	}
 	return nil
 }
@@ -181,19 +179,19 @@ func (c *ClusterConfig) PrimaryForView(view uint64) int {
 	return int(view % uint64(c.N))
 }
 
-// PrepareQuorum returns 2f (number of matching Prepare messages needed in addition to Pre-Prepare).
+// PrepareQuorum returns n-f-1 matching Prepare messages needed in addition to Pre-Prepare.
 func (c *ClusterConfig) PrepareQuorum() int {
-	return 2 * c.F
+	return c.N - c.F - 1
 }
 
-// CommitQuorum returns 2f + 1 (number of matching Commit messages needed to commit).
+// CommitQuorum returns n-f matching Commit messages needed to commit.
 func (c *ClusterConfig) CommitQuorum() int {
-	return 2*c.F + 1
+	return c.N - c.F
 }
 
-// ReplyQuorum returns 2f + 1 (number of matching Reply messages required by the client).
+// ReplyQuorum returns n-f matching replies required by the client.
 func (c *ClusterConfig) ReplyQuorum() int {
-	return 2*c.F + 1
+	return c.N - c.F
 }
 
 // ReplicaByID looks up a replica config by ID.

@@ -143,7 +143,7 @@ func (vc ViewChange) SigningBytes() []byte {
 		vc.NewView, vc.LastStableSeq, len(vc.PreparedSet), vc.ReplicaID))
 }
 
-// NewView is broadcast by the new primary after collecting 2f+1 valid ViewChanges.
+// NewView is broadcast by the new primary after collecting n-f valid ViewChanges.
 type NewView struct {
 	NewView     uint64       `json:"new_view"`
 	MinS        uint64       `json:"min_s"`

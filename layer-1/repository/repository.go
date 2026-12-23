@@ -177,7 +177,7 @@ func configuredL2ShardCount() int {
 	}
 
 	count, err := strconv.Atoi(raw)
-	if err != nil || count < 1 || count > 16 {
+	if err != nil || count < 1 || count > 20 {
 		log.Printf("Invalid L1_SHARD_COUNT %q, using default %d", raw, defaultShardCount)
 		return defaultShardCount
 	}

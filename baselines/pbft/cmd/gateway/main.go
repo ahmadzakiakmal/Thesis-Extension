@@ -35,7 +35,7 @@ func envInt(key string, fallback int) int {
 }
 
 func main() {
-	clusterSize := flag.Int("n", envInt("PBFT_CLUSTER_SIZE", 4), "Cluster size n = 3f + 1")
+	clusterSize := flag.Int("n", envInt("PBFT_CLUSTER_SIZE", 4), "Cluster size n >= 3f + 1 (minimum 4)")
 	configPath := flag.String("config", envStr("PBFT_CLUSTER_CONFIG", ""), "Path to cluster JSON config")
 	httpPort := flag.Int("port", envInt("PBFT_GATEWAY_PORT", 8080), "HTTP gateway listen port")
 	timeoutMs := flag.Int("timeout-ms", envInt("PBFT_REQUEST_TIMEOUT_MS", 15000), "PBFT consensus timeout per request in ms")

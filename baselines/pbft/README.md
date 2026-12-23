@@ -1,12 +1,12 @@
 # Classical PBFT Single-Layer Baseline (`baselines/pbft`)
 
-Standalone single-layer classical Practical Byzantine Fault Tolerance (PBFT) baseline implemented in Go (`n = 3f + 1`) for apples-to-apples journal benchmarking against the client-partitioned two-layer architecture (`layer-1/` + `layer-2/`).
+Standalone single-layer classical Practical Byzantine Fault Tolerance (PBFT) baseline implemented in Go (`n >= 3f + 1`) for apples-to-apples journal benchmarking against the client-partitioned two-layer architecture (`layer-1/` + `layer-2/`).
 
 ## Key Architectural Properties
 
-- **Single-Layer Direct Consensus**: Every client request traverses the full classical PBFT path (`Request` -> `Pre-Prepare` -> `Prepare` -> `Commit` -> `Reply`) and waits at the client for **`2f + 1` matching signed replies** before completing.
+- **Single-Layer Direct Consensus**: Every client request traverses the full classical PBFT path (`Request` -> `Pre-Prepare` -> `Prepare` -> `Commit` -> `Reply`) and waits at the client for **`n-f` matching signed replies** before completing.
 - **No Optimistic L2 / No Buffering / No Sharding**: Each workflow step (`POST /session/start`, `/session/:id/scan`, `/session/:id/validate`, `/session/:id/qc`, `/session/:id/label`, `/session/:id/commit`) is committed sequentially through PBFT consensus.
-- **Configurable Cluster Sizes (`n = 3f + 1`)**: Supports `n = 4 (f=1)`, `7 (f=2)`, `10 (f=3)`, `13 (f=4)`, `16 (f=5)`, and `19 (f=6)`.
+- **Configurable cluster sizes** support `n >= 3f + 1`. For `n` replicas, `f = floor((n-1)/3)`, with prepare, commit, and reply quorums adjusted for extra replicas. The end-to-end benchmark scenarios use `n = 8 (f=2)`, `12 (f=3)`, `16 (f=5)`, `20 (f=6)`, and `24 (f=7)`.
 - **Deterministic Embedded Storage (`bbolt`)**: Single `.db` file per replica (`data/node{i}/state.db`) with `Store.GetStorageStats()` exposing both `logical_state_bytes` (raw serialized sessions, packages, and committed tx log) and `disk_bytes` (physical `bbolt` file size on disk).
 - **Deterministic Execution & Concurrency Safety**: IDs (`SES-...`, `QC-...`, `LBL-...`, `TRK-...`) and timestamps are derived deterministically from client request metadata so all honest replicas produce identical reply digests. Scanned package state is bound per session so 100 concurrent clients do not collide on `PKG-001`.
 
@@ -16,11 +16,11 @@ Standalone single-layer classical Practical Byzantine Fault Tolerance (PBFT) bas
 baselines/pbft/
 ├── cmd/
 │   ├── node/         # PBFT replica daemon + HTTP /health, /status, /metrics/{storage,network}
-│   ├── gateway/      # Optional HTTP API gateway routing requests through 2f+1 PBFT quorum
+│   ├── gateway/      # Optional HTTP API gateway routing requests through an n-f PBFT quorum
 │   └── benchmark/    # Latency, concurrency sweep, and CSV/JSON benchmark runner
 ├── pkg/
 │   ├── app/          # Domain models, bbolt Store (logical_state_bytes + disk_bytes), deterministic state machine
-│   ├── client/       # Persistent TCP multiplexed PBFT client collecting 2f+1 matching replies
+│   ├── client/       # Persistent TCP multiplexed PBFT client collecting n-f matching replies
 │   ├── config/       # Cluster config validation & generator (n=4,7,10,13,16,19)
 │   ├── crypto/       # Ed25519 keys/signatures & SHA-256 digests
 │   ├── protocol/     # PBFT state machine (PrePrepare, Prepare, Commit, ViewChange, Checkpoint, Reply) + tests
@@ -87,4 +87,4 @@ Each run writes:
 CSV/JSON columns:
 `baseline`, `n_nodes`, `f_faults`, `concurrency`, `req_id`, `latency_ms`, `success`, `timestamp`
 
-Latency is measured strictly at the client as $L = t_{\text{res}} - t_{\text{req}}$ (from request initiation until the $2f+1$-th matching signed `Reply` arrives).
+Latency is measured strictly at the client as $L = t_{\text{res}} - t_{\text{req}}$ (from request initiation until the $(n-f)$-th matching signed `Reply` arrives).

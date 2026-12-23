@@ -25,7 +25,7 @@ echo "Number of L2 shards: $NODE_COUNT"
 echo ""
 
 # Generate shard names (a, b, c, d, e, f, ...)
-SHARD_LETTERS=("a" "b" "c" "d" "e" "f" "g" "h" "i" "j" "k" "l" "m" "n" "o" "p")
+SHARD_LETTERS=("a" "b" "c" "d" "e" "f" "g" "h" "i" "j" "k" "l" "m" "n" "o" "p" "q" "r" "s" "t")
 
 # Start generating docker-compose.yml
 cat > "./docker-compose.yml" << 'EOL'

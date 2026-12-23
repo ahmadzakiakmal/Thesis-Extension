@@ -58,6 +58,16 @@ func TestProposedShardTargetMapsEachIndexToPortAndClientGroup(t *testing.T) {
 	if last.BaseURL != "http://127.0.0.1:7005" || last.ClientGroup != "group-f" {
 		t.Fatalf("unexpected sixth shard target: %+v", last)
 	}
+	final, err := proposedShardTarget("http://127.0.0.1:7000", 19)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final.BaseURL != "http://127.0.0.1:7019" || final.ClientGroup != "group-t" {
+		t.Fatalf("unexpected twentieth shard target: %+v", final)
+	}
+	if _, err := proposedShardTarget("http://127.0.0.1:7000", 20); err == nil {
+		t.Fatal("expected shard index 20 to be rejected")
+	}
 }
 
 func TestWorkflowPackageIDIsUniqueForProposedWorkflows(t *testing.T) {

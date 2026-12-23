@@ -4,6 +4,8 @@ README.md
 main_test.go
 run.sh
 run-all.sh
+run-scenario.sh
 compose.*.yml
 .gitignore
 .dockerignore
+records

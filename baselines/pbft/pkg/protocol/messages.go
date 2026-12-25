@@ -8,20 +8,35 @@ import (
 )
 
 const (
-	MsgTypeClientHello = "CLIENT_HELLO"
-	MsgTypeRequest     = "REQUEST"
-	MsgTypePrePrepare  = "PRE_PREPARE"
-	MsgTypePrepare     = "PREPARE"
-	MsgTypeCommit      = "COMMIT"
-	MsgTypeReply       = "REPLY"
-	MsgTypeCheckpoint  = "CHECKPOINT"
-	MsgTypeViewChange  = "VIEW_CHANGE"
-	MsgTypeNewView     = "NEW_VIEW"
+	MsgTypeClientHello   = "CLIENT_HELLO"
+	MsgTypeClientReady   = "CLIENT_READY"
+	MsgTypeReplyRecovery = "REPLY_RECOVERY"
+	MsgTypeRequest       = "REQUEST"
+	MsgTypePrePrepare    = "PRE_PREPARE"
+	MsgTypePrepare       = "PREPARE"
+	MsgTypeCommit        = "COMMIT"
+	MsgTypeReply         = "REPLY"
+	MsgTypeCheckpoint    = "CHECKPOINT"
+	MsgTypeViewChange    = "VIEW_CHANGE"
+	MsgTypeNewView       = "NEW_VIEW"
 )
 
 // ClientHello registers a client mux connection with a replica so replies can be pushed back.
 type ClientHello struct {
 	MuxID string `json:"mux_id"`
+}
+
+// ClientReady confirms that a replica has registered the client's reply route.
+type ClientReady struct {
+	MuxID string `json:"mux_id"`
+}
+
+// ReplyRecovery asks a replica to resend its cached reply for a request.
+// Replicas without a committed reply ignore the message.
+type ReplyRecovery struct {
+	ClientID string `json:"client_id"`
+	MuxID    string `json:"mux_id"`
+	ReqID    string `json:"req_id"`
 }
 
 // ClientRequest is the initial client operation submitted to PBFT consensus.
@@ -143,7 +158,7 @@ func (vc ViewChange) SigningBytes() []byte {
 		vc.NewView, vc.LastStableSeq, len(vc.PreparedSet), vc.ReplicaID))
 }
 
-// NewView is broadcast by the new primary after collecting n-f valid ViewChanges.
+// NewView is broadcast by the new primary after collecting a safe quorum of valid ViewChanges.
 type NewView struct {
 	NewView     uint64       `json:"new_view"`
 	MinS        uint64       `json:"min_s"`

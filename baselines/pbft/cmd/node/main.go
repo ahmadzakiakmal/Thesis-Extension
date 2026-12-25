@@ -118,6 +118,17 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(node.Status())
 	})
+	mux.HandleFunc("/status/persistence", func(w http.ResponseWriter, r *http.Request) {
+		seq, err := store.LastExecSeq()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(struct {
+			LastPersistedSeq uint64 `json:"last_persisted_seq"`
+		}{LastPersistedSeq: seq})
+	})
 	mux.HandleFunc("/metrics/storage", func(w http.ResponseWriter, r *http.Request) {
 		stats, err := store.GetStorageStats()
 		if err != nil {

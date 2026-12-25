@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,38 +20,57 @@ import (
 type FaultBehavior string
 
 const (
-	FaultNone          FaultBehavior = "none"
-	FaultSilent        FaultBehavior = "silent"         // Drops all consensus & reply traffic
-	FaultCorruptReply  FaultBehavior = "corrupt_reply"  // Sends tampered reply digest
-	FaultEquivocate    FaultBehavior = "equivocate"     // Primary sends conflicting digests
+	FaultNone         FaultBehavior = "none"
+	FaultSilent       FaultBehavior = "silent"        // Drops all consensus & reply traffic
+	FaultCorruptReply FaultBehavior = "corrupt_reply" // Sends tampered reply digest
+	FaultEquivocate   FaultBehavior = "equivocate"    // Primary sends conflicting digests
 )
 
 // NodeStatus reports runtime state and metrics for healthchecks and instrumentation.
 type NodeStatus struct {
-	ReplicaID    int                    `json:"replica_id"`
-	Name         string                 `json:"name"`
-	N            int                    `json:"n"`
-	F            int                    `json:"f"`
-	View         uint64                 `json:"view"`
-	IsPrimary    bool                   `json:"is_primary"`
-	NextSeq      uint64                 `json:"next_seq"`
-	LastExecSeq  uint64                 `json:"last_exec_seq"`
-	LowWatermark uint64                 `json:"low_watermark"`
-	InViewChange bool                   `json:"in_view_change"`
-	Network      transport.NetworkStats `json:"network"`
-	Storage      app.StorageStats       `json:"storage"`
+	ReplicaID          int                    `json:"replica_id"`
+	Name               string                 `json:"name"`
+	N                  int                    `json:"n"`
+	F                  int                    `json:"f"`
+	View               uint64                 `json:"view"`
+	IsPrimary          bool                   `json:"is_primary"`
+	NextSeq            uint64                 `json:"next_seq"`
+	LastExecSeq        uint64                 `json:"last_exec_seq"`
+	LastPersistedSeq   uint64                 `json:"last_persisted_seq"`
+	LowWatermark       uint64                 `json:"low_watermark"`
+	InViewChange       bool                   `json:"in_view_change"`
+	PendingRequests    int                    `json:"pending_requests"`
+	LogEntries         int                    `json:"log_entries"`
+	PrePreparedEntries int                    `json:"preprepared_entries"`
+	PreparedEntries    int                    `json:"prepared_entries"`
+	CommittedEntries   int                    `json:"committed_entries"`
+	ExecutedEntries    int                    `json:"executed_entries"`
+	MaxPrepareMessages int                    `json:"max_prepare_messages"`
+	MaxCommitMessages  int                    `json:"max_commit_messages"`
+	ProgressSeq        uint64                 `json:"progress_seq"`
+	ProgressPrepared   bool                   `json:"progress_prepared"`
+	ProgressCommitted  bool                   `json:"progress_committed"`
+	ProgressExecuted   bool                   `json:"progress_executed"`
+	PrepareReplicaIDs  []int                  `json:"prepare_replica_ids"`
+	CommitReplicaIDs   []int                  `json:"commit_replica_ids"`
+	PeerLinksConnected int                    `json:"peer_links_connected"`
+	PeerLinksTotal     int                    `json:"peer_links_total"`
+	Network            transport.NetworkStats `json:"network"`
+	Storage            app.StorageStats       `json:"storage"`
 }
 
 type logEntry struct {
-	view       uint64
-	seq        uint64
-	digest     string
-	prePrepare *PrePrepare
-	prepares   map[int]Prepare
-	commits    map[int]Commit
-	prepared   bool
-	committed  bool
-	executed   bool
+	view                    uint64
+	seq                     uint64
+	digest                  string
+	prePrepare              *PrePrepare
+	lastPrePrepareBroadcast time.Time
+	lastVoteBroadcast       time.Time
+	prepares                map[int]Prepare
+	commits                 map[int]Commit
+	prepared                bool
+	committed               bool
+	executed                bool
 }
 
 type seqKey struct {
@@ -60,11 +80,11 @@ type seqKey struct {
 
 // Node implements a single-layer classical PBFT replica.
 type Node struct {
-	id         int
-	cfg        *config.ClusterConfig
-	keyPair    *crypto.KeyPair
-	peerPubs   map[int]ed25519.PublicKey
-	sm         *app.StateMachine
+	id       int
+	cfg      *config.ClusterConfig
+	keyPair  *crypto.KeyPair
+	peerPubs map[int]ed25519.PublicKey
+	sm       *app.StateMachine
 
 	p2pServer    *transport.Server
 	clientServer *transport.Server
@@ -90,10 +110,10 @@ type Node struct {
 	clientConns map[string]*transport.Conn // muxID -> active client connection
 	connMuxIDs  map[*transport.Conn]string
 
-	execCh    chan uint64
-	stopCh    chan struct{}
-	stopOnce  sync.Once
-	wg        sync.WaitGroup
+	execCh   chan uint64
+	stopCh   chan struct{}
+	stopOnce sync.Once
+	wg       sync.WaitGroup
 
 	faultMode atomic.Value // FaultBehavior
 }
@@ -182,9 +202,10 @@ func NewNode(id int, cfg *config.ClusterConfig, sm *app.StateMachine, p2pListenA
 	return n, nil
 }
 
-// Start launches the TCP servers, ordered executor loop, and view-change watchdog.
+// Start launches the TCP servers, ordered executor loop, view-change watchdog,
+// and consensus-message retransmission loop.
 func (n *Node) Start() {
-	n.wg.Add(4)
+	n.wg.Add(5)
 	go func() {
 		defer n.wg.Done()
 		n.p2pServer.Serve()
@@ -200,6 +221,10 @@ func (n *Node) Start() {
 	go func() {
 		defer n.wg.Done()
 		n.watchdogLoop()
+	}()
+	go func() {
+		defer n.wg.Done()
+		n.retryLoop()
 	}()
 }
 
@@ -241,28 +266,73 @@ func (n *Node) Status() NodeStatus {
 	lastExec := n.lastExecSeq
 	lowWm := n.lowWatermark
 	inVC := n.inViewChange
+	status := NodeStatus{
+		ReplicaID:         n.id,
+		N:                 n.cfg.N,
+		F:                 n.cfg.F,
+		View:              view,
+		IsPrimary:         n.cfg.PrimaryForView(view) == n.id,
+		NextSeq:           nextSeq,
+		LastExecSeq:       lastExec,
+		LowWatermark:      lowWm,
+		InViewChange:      inVC,
+		PendingRequests:   len(n.pendingReqs),
+		LogEntries:        len(n.logs),
+		PrepareReplicaIDs: make([]int, 0),
+		CommitReplicaIDs:  make([]int, 0),
+	}
+	var progressView uint64
+	for key, entry := range n.logs {
+		if entry.prePrepare != nil {
+			status.PrePreparedEntries++
+		}
+		if entry.prepared {
+			status.PreparedEntries++
+		}
+		if entry.committed {
+			status.CommittedEntries++
+		}
+		if entry.executed {
+			status.ExecutedEntries++
+		}
+		if prepareCount := len(entry.prepares); prepareCount > status.MaxPrepareMessages {
+			status.MaxPrepareMessages = prepareCount
+		}
+		if commitCount := len(entry.commits); commitCount > status.MaxCommitMessages {
+			status.MaxCommitMessages = commitCount
+		}
+		if key.seq > status.ProgressSeq || (key.seq == status.ProgressSeq && key.view > progressView) {
+			status.ProgressSeq = key.seq
+			progressView = key.view
+			status.ProgressPrepared = entry.prepared
+			status.ProgressCommitted = entry.committed
+			status.ProgressExecuted = entry.executed
+			status.PrepareReplicaIDs = status.PrepareReplicaIDs[:0]
+			status.CommitReplicaIDs = status.CommitReplicaIDs[:0]
+			for replicaID := range entry.prepares {
+				status.PrepareReplicaIDs = append(status.PrepareReplicaIDs, replicaID)
+			}
+			for replicaID := range entry.commits {
+				status.CommitReplicaIDs = append(status.CommitReplicaIDs, replicaID)
+			}
+		}
+	}
+	sort.Ints(status.PrepareReplicaIDs)
+	sort.Ints(status.CommitReplicaIDs)
 	n.mu.Unlock()
 
+	status.PeerLinksConnected, status.PeerLinksTotal = n.peerMesh.PeerLinkStatus()
 	storageStats, _ := n.sm.Store().GetStorageStats()
 	name := fmt.Sprintf("pbft-node%d", n.id)
 	if r, ok := n.cfg.ReplicaByID(n.id); ok {
 		name = r.Name
 	}
 
-	return NodeStatus{
-		ReplicaID:    n.id,
-		Name:         name,
-		N:            n.cfg.N,
-		F:            n.cfg.F,
-		View:         view,
-		IsPrimary:    n.cfg.PrimaryForView(view) == n.id,
-		NextSeq:      nextSeq,
-		LastExecSeq:  lastExec,
-		LowWatermark: lowWm,
-		InViewChange: inVC,
-		Network:      n.netMetrics.Snapshot(),
-		Storage:      storageStats,
-	}
+	status.Name = name
+	status.Network = n.netMetrics.Snapshot()
+	status.Storage = storageStats
+	status.LastPersistedSeq, _ = n.sm.Store().LastExecSeq()
+	return status
 }
 
 func (n *Node) onClientDisconnect(conn *transport.Conn) {
@@ -291,6 +361,10 @@ func (n *Node) onClientMessage(conn *transport.Conn, env transport.Envelope) {
 		n.clientConns[hello.MuxID] = conn
 		n.connMuxIDs[conn] = hello.MuxID
 		n.mu.Unlock()
+		readyPayload, err := json.Marshal(ClientReady{MuxID: hello.MuxID})
+		if err == nil {
+			conn.Send(transport.Envelope{Type: MsgTypeClientReady, Payload: readyPayload})
+		}
 
 	case MsgTypeRequest:
 		var req ClientRequest
@@ -306,6 +380,44 @@ func (n *Node) onClientMessage(conn *transport.Conn, env transport.Envelope) {
 			n.mu.Unlock()
 		}
 		n.handleClientRequest(req)
+
+	case MsgTypeReplyRecovery:
+		var recovery ReplyRecovery
+		if err := json.Unmarshal(env.Payload, &recovery); err != nil || recovery.ClientID == "" || recovery.MuxID == "" || recovery.ReqID == "" {
+			return
+		}
+		n.handleReplyRecovery(conn, recovery)
+	}
+}
+
+func (n *Node) handleReplyRecovery(conn *transport.Conn, recovery ReplyRecovery) {
+	key := reqKey(recovery.ClientID, recovery.ReqID)
+
+	n.mu.Lock()
+	n.clientConns[recovery.MuxID] = conn
+	n.connMuxIDs[conn] = recovery.MuxID
+	reply, hasReply := n.dedup[key]
+	var retryPrePrepare *PrePrepare
+	var retryPrePrepareTargets []int
+	var retryCommit *Commit
+	if !hasReply && n.cfg.PrimaryForView(n.view) == n.id {
+		if seq, assigned := n.seqByReq[key]; assigned {
+			retryPrePrepare, retryPrePrepareTargets, retryCommit = n.retryPrimaryEntryLocked(n.logs[seqKey{view: n.view, seq: seq}])
+		}
+	}
+	n.mu.Unlock()
+
+	if hasReply && reply.MuxID == recovery.MuxID {
+		n.sendReplyToClient(reply)
+		return
+	}
+	if retryPrePrepare != nil {
+		for _, replicaID := range retryPrePrepareTargets {
+			n.sendToPeer(replicaID, MsgTypePrePrepare, *retryPrePrepare)
+		}
+	}
+	if retryCommit != nil {
+		n.broadcastPeer(MsgTypeCommit, *retryCommit)
 	}
 }
 
@@ -367,8 +479,25 @@ func (n *Node) handleClientRequest(req ClientRequest) {
 
 	n.mu.Lock()
 	if cached, ok := n.dedup[key]; ok {
+		var retryPrePrepare *PrePrepare
+		var retryPrePrepareTargets []int
+		var retryCommit *Commit
+		if n.cfg.PrimaryForView(n.view) == n.id {
+			if seq, assigned := n.seqByReq[key]; assigned {
+				entry := n.logs[seqKey{view: n.view, seq: seq}]
+				retryPrePrepare, retryPrePrepareTargets, retryCommit = n.retryPrimaryEntryLocked(entry)
+			}
+		}
 		n.mu.Unlock()
 		n.sendReplyToClient(cached)
+		if retryPrePrepare != nil {
+			for _, replicaID := range retryPrePrepareTargets {
+				n.sendToPeer(replicaID, MsgTypePrePrepare, *retryPrePrepare)
+			}
+		}
+		if retryCommit != nil {
+			n.broadcastPeer(MsgTypeCommit, *retryCommit)
+		}
 		return
 	}
 
@@ -391,8 +520,21 @@ func (n *Node) handleClientRequest(req ClientRequest) {
 	}
 
 	// Primary: avoid assigning duplicate sequence numbers to retries of an active request.
-	if _, exists := n.seqByReq[key]; exists {
+	if seq, exists := n.seqByReq[key]; exists {
+		var retryPrePrepare *PrePrepare
+		var retryPrePrepareTargets []int
+		var retryCommit *Commit
+		entry := n.logs[seqKey{view: n.view, seq: seq}]
+		retryPrePrepare, retryPrePrepareTargets, retryCommit = n.retryPrimaryEntryLocked(entry)
 		n.mu.Unlock()
+		if retryPrePrepare != nil {
+			for _, replicaID := range retryPrePrepareTargets {
+				n.sendToPeer(replicaID, MsgTypePrePrepare, *retryPrePrepare)
+			}
+		}
+		if retryCommit != nil {
+			n.broadcastPeer(MsgTypeCommit, *retryCommit)
+		}
 		return
 	}
 
@@ -416,6 +558,7 @@ func (n *Node) handleClientRequest(req ClientRequest) {
 	entry := n.getOrCreateLogLocked(n.view, seq)
 	entry.digest = digest
 	entry.prePrepare = &pp
+	entry.lastPrePrepareBroadcast = time.Now()
 
 	commitMsg, newlyCommitted := n.maybeAdvancePreparedLocked(entry)
 	n.mu.Unlock()
@@ -476,7 +619,34 @@ func (n *Node) handlePrePrepare(pp PrePrepare) {
 			n.triggerViewChange(newView)
 			return
 		}
+		// Persistent peer links retry queued TCP writes. A delayed duplicate
+		// PrePrepare can still repair a lost vote, but rebroadcasting on every
+		// primary retry creates an O(n^2) message burst at larger cluster sizes.
+		// Rate-limit each replica's vote retransmission for this sequence.
+		var prepareToBroadcast *Prepare
+		var commitToBroadcast *Commit
+		if n.id != pp.ReplicaID && time.Since(entry.lastVoteBroadcast) >= n.voteRetryInterval() {
+			if prepare, exists := entry.prepares[n.id]; exists {
+				prepareCopy := prepare
+				prepareToBroadcast = &prepareCopy
+			}
+			if entry.prepared {
+				if commit, exists := entry.commits[n.id]; exists {
+					commitCopy := commit
+					commitToBroadcast = &commitCopy
+				}
+			}
+			if prepareToBroadcast != nil || commitToBroadcast != nil {
+				entry.lastVoteBroadcast = time.Now()
+			}
+		}
 		n.mu.Unlock()
+		if prepareToBroadcast != nil {
+			n.broadcastPeer(MsgTypePrepare, *prepareToBroadcast)
+		}
+		if commitToBroadcast != nil {
+			n.broadcastPeer(MsgTypeCommit, *commitToBroadcast)
+		}
 		return
 	}
 
@@ -497,6 +667,7 @@ func (n *Node) handlePrePrepare(pp PrePrepare) {
 		}
 		p.Signature = crypto.Sign(n.keyPair.PrivateKey, p.SigningBytes())
 		entry.prepares[n.id] = p
+		entry.lastVoteBroadcast = time.Now()
 		prepareMsg = &p
 	}
 
@@ -534,7 +705,9 @@ func (n *Node) handlePrepare(p Prepare) {
 	}
 
 	entry := n.getOrCreateLogLocked(p.View, p.Seq)
-	if _, exists := entry.prepares[p.ReplicaID]; !exists {
+	if accepted, exists := entry.prepares[p.ReplicaID]; exists {
+		p = accepted
+	} else {
 		entry.prepares[p.ReplicaID] = p
 	}
 
@@ -565,7 +738,9 @@ func (n *Node) handleCommit(c Commit) {
 	}
 
 	entry := n.getOrCreateLogLocked(c.View, c.Seq)
-	if _, exists := entry.commits[c.ReplicaID]; !exists {
+	if accepted, exists := entry.commits[c.ReplicaID]; exists {
+		c = accepted
+	} else {
 		entry.commits[c.ReplicaID] = c
 	}
 
@@ -593,6 +768,7 @@ func (n *Node) maybeAdvancePreparedLocked(entry *logEntry) (*Commit, bool) {
 	}
 
 	entry.prepared = true
+	entry.lastVoteBroadcast = time.Now()
 	c := Commit{
 		View:      entry.view,
 		Seq:       entry.seq,
@@ -624,6 +800,42 @@ func (n *Node) maybeAdvanceCommittedLocked(entry *logEntry) bool {
 	return true
 }
 
+// retryPrimaryEntryLocked targets replicas that have not yet sent a Prepare,
+// which is the primary's acknowledgement that they accepted the PrePrepare.
+// The caller must hold n.mu.
+func (n *Node) retryPrimaryEntryLocked(entry *logEntry) (*PrePrepare, []int, *Commit) {
+	if entry == nil {
+		return nil, nil, nil
+	}
+	now := time.Now()
+	var prePrepare *PrePrepare
+	var prePrepareTargets []int
+	if entry.prePrepare != nil && len(entry.commits) < n.cfg.N && now.Sub(entry.lastPrePrepareBroadcast) >= n.prePrepareRetryInterval() {
+		for _, replica := range n.cfg.Replicas {
+			if replica.ID == n.id {
+				continue
+			}
+			if _, acknowledged := entry.prepares[replica.ID]; !acknowledged {
+				prePrepareTargets = append(prePrepareTargets, replica.ID)
+			}
+		}
+		if len(prePrepareTargets) > 0 {
+			copy := *entry.prePrepare
+			prePrepare = &copy
+			entry.lastPrePrepareBroadcast = now
+		}
+	}
+	var commit *Commit
+	if entry.prepared && now.Sub(entry.lastVoteBroadcast) >= n.voteRetryInterval() {
+		if ownCommit, exists := entry.commits[n.id]; exists {
+			copy := ownCommit
+			commit = &copy
+			entry.lastVoteBroadcast = now
+		}
+	}
+	return prePrepare, prePrepareTargets, commit
+}
+
 func (n *Node) signalExecutor(seq uint64) {
 	select {
 	case n.execCh <- seq:
@@ -639,6 +851,86 @@ func (n *Node) execLoop() {
 		case <-n.execCh:
 			n.drainExecutable()
 		}
+	}
+}
+
+func (n *Node) retryLoop() {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-n.stopCh:
+			return
+		case <-ticker.C:
+			n.retryConsensusMessages()
+		}
+	}
+}
+
+func (n *Node) retryConsensusMessages() {
+	type targetedPrePrepare struct {
+		replicaID int
+		message   PrePrepare
+	}
+	var prePrepares []targetedPrePrepare
+	var prepares []Prepare
+	var commits []Commit
+	now := time.Now()
+
+	n.mu.Lock()
+	if n.inViewChange {
+		n.mu.Unlock()
+		return
+	}
+	for _, entry := range n.logs {
+		if entry.prePrepare == nil || entry.view != n.view || len(entry.commits) >= n.cfg.N {
+			continue
+		}
+
+		if n.cfg.PrimaryForView(entry.view) == n.id && now.Sub(entry.lastPrePrepareBroadcast) >= n.prePrepareRetryInterval() {
+			targeted := false
+			for _, replica := range n.cfg.Replicas {
+				if replica.ID == n.id {
+					continue
+				}
+				if _, acknowledged := entry.prepares[replica.ID]; !acknowledged {
+					prePrepares = append(prePrepares, targetedPrePrepare{replicaID: replica.ID, message: *entry.prePrepare})
+					targeted = true
+				}
+			}
+			if targeted {
+				entry.lastPrePrepareBroadcast = now
+			}
+		}
+
+		if now.Sub(entry.lastVoteBroadcast) < n.voteRetryInterval() {
+			continue
+		}
+		sentVote := false
+		if ownPrepare, exists := entry.prepares[n.id]; exists {
+			prepares = append(prepares, ownPrepare)
+			sentVote = true
+		}
+		if entry.prepared {
+			if ownCommit, exists := entry.commits[n.id]; exists {
+				commits = append(commits, ownCommit)
+				sentVote = true
+			}
+		}
+		if sentVote {
+			entry.lastVoteBroadcast = now
+		}
+	}
+	n.mu.Unlock()
+
+	for _, pp := range prePrepares {
+		n.sendToPeer(pp.replicaID, MsgTypePrePrepare, pp.message)
+	}
+	for _, prepare := range prepares {
+		n.broadcastPeer(MsgTypePrepare, prepare)
+	}
+	for _, commit := range commits {
+		n.broadcastPeer(MsgTypeCommit, commit)
 	}
 }
 
@@ -777,6 +1069,14 @@ func (n *Node) handleCheckpoint(cp Checkpoint) {
 
 func (n *Node) maybeAdvanceWatermarkLocked(seq uint64, digest string) {
 	if seq <= n.lowWatermark {
+		return
+	}
+	// A stable checkpoint received from peers proves that they have executed
+	// this sequence. It does not prove that this replica has applied it locally.
+	// Keep this replica's log until its own bbolt-backed state machine has
+	// executed through the checkpoint, otherwise drainExecutable can lose the
+	// next committed entry and stop permanently.
+	if seq > n.lastExecSeq {
 		return
 	}
 	cps := n.checkpoints[seq]
@@ -1094,6 +1394,22 @@ func (n *Node) broadcastPeer(msgType string, payloadObj interface{}) {
 		Type:    msgType,
 		Payload: raw,
 	})
+}
+
+func (n *Node) prePrepareRetryInterval() time.Duration {
+	interval := time.Duration(n.cfg.ViewChangeTimeoutMs/3) * time.Millisecond
+	if interval < time.Second {
+		return time.Second
+	}
+	const maxInterval = 2 * time.Second
+	if interval > maxInterval {
+		return maxInterval
+	}
+	return interval
+}
+
+func (n *Node) voteRetryInterval() time.Duration {
+	return 10 * time.Second
 }
 
 func (n *Node) sendToPeer(targetID int, msgType string, payloadObj interface{}) {

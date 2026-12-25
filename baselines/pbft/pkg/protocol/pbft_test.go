@@ -101,9 +101,10 @@ func TestPBFTQuorumsForBenchmarkScenarioSizes(t *testing.T) {
 			t.Fatalf("DefaultClusterConfig(%d): %v", n, err)
 		}
 		faults := (n - 1) / 3
-		if cfg.F != faults || cfg.PrepareQuorum() != n-faults-1 || cfg.CommitQuorum() != n-faults || cfg.ReplyQuorum() != n-faults {
-			t.Errorf("n=%d has f=%d prepare=%d commit=%d reply=%d, want f=%d prepare=%d commit=%d reply=%d",
-				n, cfg.F, cfg.PrepareQuorum(), cfg.CommitQuorum(), cfg.ReplyQuorum(), faults, n-faults-1, n-faults, n-faults)
+		quorum := (n+faults)/2 + 1
+		if cfg.F != faults || cfg.PrepareQuorum() != quorum-1 || cfg.CommitQuorum() != quorum || cfg.ReplyQuorum() != quorum || 2*quorum-n <= faults {
+			t.Errorf("n=%d has f=%d prepare=%d commit=%d reply=%d, want f=%d prepare=%d commit=%d reply=%d with 2q-n>f",
+				n, cfg.F, cfg.PrepareQuorum(), cfg.CommitQuorum(), cfg.ReplyQuorum(), faults, quorum-1, quorum, quorum)
 		}
 	}
 }
@@ -144,6 +145,9 @@ func TestPBFTFullWorkflowAndStorageStats(t *testing.T) {
 		if st.LastExecSeq != 6 {
 			t.Errorf("node %d last_exec_seq=%d, want 6", i, st.LastExecSeq)
 		}
+		if st.LastPersistedSeq != 6 {
+			t.Errorf("node %d last_persisted_seq=%d, want 6", i, st.LastPersistedSeq)
+		}
 		storageStats, err := stores[i].GetStorageStats()
 		if err != nil {
 			t.Fatalf("GetStorageStats(%d): %v", i, err)
@@ -159,8 +163,43 @@ func TestPBFTFullWorkflowAndStorageStats(t *testing.T) {
 	}
 }
 
+func TestPBFTN36FullWorkflowWaitsForEveryReplicaPersistence(t *testing.T) {
+	cfg, nodes, stores, cleanup := startTestCluster(t, 36, 30000)
+	defer cleanup()
+	cfg.WaitForAllReplies = true
+
+	cli, err := client.NewClient(cfg, "test-n36-all-replies-mux")
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	defer cli.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	steps, err := cli.ExecuteWorkflow(ctx, "n36-client", "n36-all-replies", "PKG-001", "sig_acme_electronics_001")
+	if err != nil {
+		t.Fatalf("ExecuteWorkflow with all-replica persistence barrier failed: %v", err)
+	}
+	if len(steps) != 6 {
+		t.Fatalf("expected 6 workflow steps, got %d", len(steps))
+	}
+
+	for i, node := range nodes {
+		if status := node.Status(); status.LastExecSeq != 6 || status.LastPersistedSeq != 6 {
+			t.Errorf("node %d last_exec_seq=%d last_persisted_seq=%d, want both 6", i, status.LastExecSeq, status.LastPersistedSeq)
+		}
+		stats, err := stores[i].GetStorageStats()
+		if err != nil {
+			t.Fatalf("GetStorageStats(%d): %v", i, err)
+		}
+		if stats.TxLogCount != 6 {
+			t.Errorf("node %d tx_log_count=%d, want 6", i, stats.TxLogCount)
+		}
+	}
+}
+
 func TestPBFTByzantineFaultTolerance(t *testing.T) {
-	// n = 8 tolerates f = 2 Byzantine nodes and requires n-f = 6 matching replies.
+	// n = 8 tolerates f = 2 Byzantine nodes and requires six matching replies.
 	cfg, nodes, _, cleanup := startTestCluster(t, 8, 2000)
 	defer cleanup()
 
@@ -185,7 +224,7 @@ func TestPBFTByzantineFaultTolerance(t *testing.T) {
 		t.Fatalf("expected 6 steps, got %d", len(steps))
 	}
 
-	// Introducing an (f+1)-th fault prevents reaching n-f = 6 matching replies.
+	// Introducing an (f+1)-th fault prevents reaching the six-reply quorum.
 	nodes[3].SetFaultMode(protocol.FaultSilent)
 	shortCtx, shortCancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
 	defer shortCancel()

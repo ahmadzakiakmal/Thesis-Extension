@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sort"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,7 +22,7 @@ import (
 )
 
 // Client manages persistent connections to all n PBFT replicas and confirms
-// each operation only after collecting n-f matching signed Reply messages.
+// each operation only after collecting a safe matching signed Reply quorum.
 type Client struct {
 	cfg         *config.ClusterConfig
 	muxID       string
@@ -28,6 +30,7 @@ type Client struct {
 
 	connsMu sync.RWMutex
 	conns   map[int]*replicaConn
+	dialSem chan struct{}
 
 	pendingMu sync.Mutex
 	pending   map[string]*replyCollector
@@ -39,22 +42,26 @@ type Client struct {
 }
 
 type replicaConn struct {
-	id      int
-	addr    string
-	muxID   string
-	conn    *transport.Conn
-	raw     net.Conn
-	done    chan struct{}
+	id    int
+	addr  string
+	muxID string
+	conn  *transport.Conn
+	raw   net.Conn
+	ready bool
+	done  chan struct{}
 }
 
 type replyCollector struct {
-	reqID      string
-	quorum     int
-	mu         sync.Mutex
-	byReplica  map[int]protocol.Reply
-	byDigest   map[string]int
-	doneCh     chan protocol.Reply
-	completed  bool
+	reqID             string
+	quorum            int
+	expectedReplicas  int
+	waitForAllReplies bool
+	mu                sync.Mutex
+	byReplica         map[int]protocol.Reply
+	byDigest          map[string]int
+	byDigestReply     map[string]protocol.Reply
+	doneCh            chan protocol.Reply
+	completed         bool
 }
 
 // NewClient connects to all n replicas in cfg and registers muxID for receiving Reply messages.
@@ -84,6 +91,7 @@ func NewClient(cfg *config.ClusterConfig, muxID string) (*Client, error) {
 		muxID:       muxID,
 		replicaPubs: replicaPubs,
 		conns:       make(map[int]*replicaConn, cfg.N),
+		dialSem:     make(chan struct{}, 4),
 		pending:     make(map[string]*replyCollector),
 		stopCh:      make(chan struct{}),
 	}
@@ -99,13 +107,33 @@ func NewClient(cfg *config.ClusterConfig, muxID string) (*Client, error) {
 		go c.maintainReplicaConn(rc)
 	}
 
-	// Wait briefly for initial connections (at least n-f replicas) to establish.
-	deadline := time.Now().Add(5 * time.Second)
+	// Wait for replicas to confirm that ClientHello was processed and their
+	// reply routes are registered. A live TCP socket alone does not confirm this.
+	readyTarget := cfg.ReplyQuorum()
+	if cfg.WaitForAllReplies {
+		readyTarget = cfg.N
+	}
+	connectionWait := 30 * time.Second
+	if cfg.WaitForAllReplies {
+		connectionWait = time.Duration(cfg.N) * 5 * time.Second
+		if connectionWait < 60*time.Second {
+			connectionWait = 60 * time.Second
+		}
+		if connectionWait > 5*time.Minute {
+			connectionWait = 5 * time.Minute
+		}
+	}
+	deadline := time.Now().Add(connectionWait)
 	for time.Now().Before(deadline) {
-		if c.ConnectedReplicas() >= cfg.ReplyQuorum() {
+		if c.ReadyReplicas() >= readyTarget {
 			break
 		}
 		time.Sleep(25 * time.Millisecond)
+	}
+	if ready := c.ReadyReplicas(); ready < readyTarget {
+		unready := c.UnreadyReplicaIDs()
+		c.Close()
+		return nil, fmt.Errorf("received client-ready acknowledgements from %d/%d replicas, need %d for the configured reply policy; unready replica IDs %v", ready, cfg.N, readyTarget, unready)
 	}
 
 	return c, nil
@@ -122,6 +150,55 @@ func (c *Client) ConnectedReplicas() int {
 		}
 	}
 	return count
+}
+
+// ReadyReplicas reports how many replicas have confirmed the client's reply route.
+func (c *Client) ReadyReplicas() int {
+	c.connsMu.RLock()
+	defer c.connsMu.RUnlock()
+	count := 0
+	for _, rc := range c.conns {
+		if rc.ready {
+			count++
+		}
+	}
+	return count
+}
+
+// UnreadyReplicaIDs returns replicas that have not confirmed this client's reply route.
+func (c *Client) UnreadyReplicaIDs() []int {
+	c.connsMu.RLock()
+	defer c.connsMu.RUnlock()
+	ids := make([]int, 0, len(c.conns))
+	for id, rc := range c.conns {
+		if rc == nil || !rc.ready {
+			ids = append(ids, id)
+		}
+	}
+	sort.Ints(ids)
+	return ids
+}
+
+// ReplicaPersistenceURLs returns each connected replica's persistence-status URL.
+// The host is taken from the established TCP connection so Docker DNS is not
+// involved in the gateway's repeated status checks.
+func (c *Client) ReplicaPersistenceURLs() (map[int]string, error) {
+	urls := make(map[int]string, len(c.cfg.Replicas))
+	c.connsMu.RLock()
+	defer c.connsMu.RUnlock()
+	for _, replica := range c.cfg.Replicas {
+		rc := c.conns[replica.ID]
+		if rc == nil || rc.raw == nil || !rc.ready {
+			return nil, fmt.Errorf("replica %d has no ready client connection", replica.ID)
+		}
+		host, _, err := net.SplitHostPort(rc.raw.RemoteAddr().String())
+		if err != nil {
+			return nil, fmt.Errorf("read replica %d connection address: %w", replica.ID, err)
+		}
+		addr := net.JoinHostPort(host, strconv.Itoa(replica.HTTPPort))
+		urls[replica.ID] = "http://" + addr + "/status/persistence"
+	}
+	return urls, nil
 }
 
 // Close closes all replica connections.
@@ -147,19 +224,35 @@ func (c *Client) NextReqID(prefix string) string {
 	return fmt.Sprintf("%s-%d-%d", prefix, time.Now().UnixNano(), n)
 }
 
-// Execute sends op through full PBFT consensus and waits for n-f matching replies.
+// Execute sends op through full PBFT consensus and waits for a matching reply quorum.
 // Returned latency is strictly L = t_res - t_req.
 func (c *Client) Execute(ctx context.Context, clientID, reqID string, op app.AppRequest) (app.AppResponse, time.Duration, error) {
+	reply, latency, err := c.execute(ctx, clientID, reqID, op, c.cfg.WaitForAllReplies, !c.cfg.WaitForAllReplies)
+	return reply.Response, latency, err
+}
+
+// ExecuteQuorum returns after a safe matching PBFT reply quorum is received.
+// The gateway can then use the reply sequence to wait for every replica's
+// bbolt persistence without tying durability to client-reply delivery.
+func (c *Client) ExecuteQuorum(ctx context.Context, clientID, reqID string, op app.AppRequest) (app.AppResponse, uint64, time.Duration, error) {
+	reply, latency, err := c.execute(ctx, clientID, reqID, op, false, false)
+	return reply.Response, reply.Seq, latency, err
+}
+
+func (c *Client) execute(ctx context.Context, clientID, reqID string, op app.AppRequest, waitForAllReplies, fallbackBroadcast bool) (protocol.Reply, time.Duration, error) {
 	if reqID == "" {
 		reqID = c.NextReqID(clientID)
 	}
 
 	collector := &replyCollector{
-		reqID:     reqID,
-		quorum:    c.cfg.ReplyQuorum(),
-		byReplica: make(map[int]protocol.Reply, c.cfg.N),
-		byDigest:  make(map[string]int),
-		doneCh:    make(chan protocol.Reply, 1),
+		reqID:             reqID,
+		quorum:            c.cfg.ReplyQuorum(),
+		expectedReplicas:  c.cfg.N,
+		waitForAllReplies: waitForAllReplies,
+		byReplica:         make(map[int]protocol.Reply, c.cfg.N),
+		byDigest:          make(map[string]int),
+		byDigestReply:     make(map[string]protocol.Reply),
+		doneCh:            make(chan protocol.Reply, 1),
 	}
 
 	c.pendingMu.Lock()
@@ -183,40 +276,101 @@ func (c *Client) Execute(ctx context.Context, clientID, reqID string, op app.App
 
 	raw, err := json.Marshal(req)
 	if err != nil {
-		return app.AppResponse{}, 0, fmt.Errorf("marshal request: %w", err)
+		return protocol.Reply{}, 0, fmt.Errorf("marshal request: %w", err)
 	}
 	env := transport.Envelope{
 		Type:    protocol.MsgTypeRequest,
 		Payload: raw,
 	}
+	var recoveryEnv *transport.Envelope
+	if waitForAllReplies {
+		recoveryPayload, err := json.Marshal(protocol.ReplyRecovery{
+			ClientID: clientID,
+			MuxID:    c.muxID,
+			ReqID:    reqID,
+		})
+		if err != nil {
+			return protocol.Reply{}, 0, fmt.Errorf("marshal reply recovery request: %w", err)
+		}
+		recovery := transport.Envelope{Type: protocol.MsgTypeReplyRecovery, Payload: recoveryPayload}
+		recoveryEnv = &recovery
+	}
 
-	// Send initial request to current primary.
 	primaryID := c.cfg.PrimaryForView(c.currentView.Load())
-	if !c.sendToReplica(primaryID, env) {
-		// If primary link is down, broadcast to all replicas to initiate recovery/view-change.
-		c.broadcastToReplicas(env)
-	}
+	c.sendToReplica(primaryID, env)
 
-	// Periodic retry/broadcast timer if primary is silent or stalled.
-	retryInterval := time.Duration(c.cfg.ViewChangeTimeoutMs/2) * time.Millisecond
-	if retryInterval < 500*time.Millisecond {
-		retryInterval = 500 * time.Millisecond
-	}
-	retryTicker := time.NewTicker(retryInterval)
+	// Retry the current primary and, under the all-replica persistence policy,
+	// ask only replicas that have not replied to resend a cached committed reply.
+	const primaryRetryInterval = 5 * time.Second
+	retryTicker := time.NewTicker(primaryRetryInterval)
 	defer retryTicker.Stop()
+
+	// The all-replica persistence policy uses a reply-recovery message for
+	// missing replicas. It avoids forwarding duplicate application requests
+	// through every backup while still repairing a lost client reply.
+	var fallbackBroadcastC <-chan time.Time
+	if fallbackBroadcast {
+		fallbackBroadcastInterval := time.Duration(c.cfg.ViewChangeTimeoutMs/2) * time.Millisecond
+		if fallbackBroadcastInterval < 500*time.Millisecond {
+			fallbackBroadcastInterval = 500 * time.Millisecond
+		}
+		fallbackBroadcastTicker := time.NewTicker(fallbackBroadcastInterval)
+		defer fallbackBroadcastTicker.Stop()
+		fallbackBroadcastC = fallbackBroadcastTicker.C
+	}
 
 	for {
 		select {
 		case <-ctx.Done():
-			return app.AppResponse{}, time.Since(tReq), fmt.Errorf("pbft quorum timeout (%s): %w", reqID, ctx.Err())
+			received, bestMatch := collector.progress()
+			requiredReplies := collector.quorum
+			if collector.waitForAllReplies {
+				requiredReplies = collector.expectedReplicas
+			}
+			return protocol.Reply{}, time.Since(tReq), fmt.Errorf(
+				"pbft reply timeout (%s): received %d/%d required replies, best matching group %d/%d quorum: %w",
+				reqID, received, requiredReplies, bestMatch, collector.quorum, ctx.Err(),
+			)
 		case reply := <-collector.doneCh:
 			latency := time.Since(tReq)
 			c.updateView(reply.View)
-			return reply.Response, latency, nil
+			return reply, latency, nil
 		case <-retryTicker.C:
+			c.sendToReplica(primaryID, env)
+			if recoveryEnv != nil {
+				for _, replicaID := range collector.missingReplicaIDs(c.cfg.Replicas) {
+					c.sendToReplica(replicaID, *recoveryEnv)
+				}
+			}
+		case <-fallbackBroadcastC:
 			c.broadcastToReplicas(env)
 		}
 	}
+}
+
+func (collector *replyCollector) progress() (received, bestMatch int) {
+	collector.mu.Lock()
+	defer collector.mu.Unlock()
+	received = len(collector.byReplica)
+	for _, matching := range collector.byDigest {
+		if matching > bestMatch {
+			bestMatch = matching
+		}
+	}
+	return received, bestMatch
+}
+
+func (collector *replyCollector) missingReplicaIDs(replicas []config.ReplicaConfig) []int {
+	collector.mu.Lock()
+	defer collector.mu.Unlock()
+
+	missing := make([]int, 0, len(replicas)-len(collector.byReplica))
+	for _, replica := range replicas {
+		if _, received := collector.byReplica[replica.ID]; !received {
+			missing = append(missing, replica.ID)
+		}
+	}
+	return missing
 }
 
 func (c *Client) updateView(view uint64) {
@@ -268,7 +422,13 @@ func (c *Client) maintainReplicaConn(rc *replicaConn) {
 		default:
 		}
 
+		select {
+		case c.dialSem <- struct{}{}:
+		case <-c.stopCh:
+			return
+		}
 		raw, err := net.DialTimeout("tcp", rc.addr, 2*time.Second)
+		<-c.dialSem
 		if err != nil {
 			select {
 			case <-c.stopCh:
@@ -292,16 +452,21 @@ func (c *Client) maintainReplicaConn(rc *replicaConn) {
 		})
 
 		c.connsMu.Lock()
+		// Cache the resolved IP so a transient Docker DNS timeout cannot prevent
+		// this reply channel from reconnecting.
+		rc.addr = raw.RemoteAddr().String()
 		rc.raw = raw
 		rc.conn = conn
+		rc.ready = false
 		c.connsMu.Unlock()
 
-		c.readReplicaReplies(rc.id, raw)
+		c.readReplicaReplies(rc.id, conn, raw)
 
 		c.connsMu.Lock()
 		if rc.conn == conn {
 			rc.conn = nil
 			rc.raw = nil
+			rc.ready = false
 		}
 		c.connsMu.Unlock()
 		_ = conn.Close()
@@ -314,12 +479,23 @@ func (c *Client) maintainReplicaConn(rc *replicaConn) {
 	}
 }
 
-func (c *Client) readReplicaReplies(replicaID int, raw net.Conn) {
+func (c *Client) readReplicaReplies(replicaID int, conn *transport.Conn, raw net.Conn) {
 	br := bufio.NewReaderSize(raw, 64*1024)
 	for {
 		env, err := transport.ReadEnvelope(br, nil)
 		if err != nil {
 			return
+		}
+		if env.Type == protocol.MsgTypeClientReady {
+			var ready protocol.ClientReady
+			if json.Unmarshal(env.Payload, &ready) == nil && ready.MuxID == c.muxID {
+				c.connsMu.Lock()
+				if rc := c.conns[replicaID]; rc != nil && rc.conn == conn {
+					rc.ready = true
+				}
+				c.connsMu.Unlock()
+			}
+			continue
 		}
 		if env.Type != protocol.MsgTypeReply {
 			continue
@@ -367,11 +543,20 @@ func (c *Client) handleReply(reply protocol.Reply) {
 
 	groupKey := fmt.Sprintf("%d|%s", reply.Response.StatusCode, reply.ResultDigest)
 	collector.byDigest[groupKey]++
-	if collector.byDigest[groupKey] >= collector.quorum {
-		collector.completed = true
-		select {
-		case collector.doneCh <- reply:
-		default:
+	if _, exists := collector.byDigestReply[groupKey]; !exists {
+		collector.byDigestReply[groupKey] = reply
+	}
+	if !collector.waitForAllReplies || len(collector.byReplica) == collector.expectedReplicas {
+		for resultGroup, matching := range collector.byDigest {
+			if matching < collector.quorum {
+				continue
+			}
+			collector.completed = true
+			select {
+			case collector.doneCh <- collector.byDigestReply[resultGroup]:
+			default:
+			}
+			break
 		}
 	}
 }

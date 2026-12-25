@@ -44,6 +44,7 @@ type ClusterConfig struct {
 	WatermarkWindow     uint64          `json:"watermark_window"`
 	ViewChangeTimeoutMs int             `json:"view_change_timeout_ms"`
 	RequestTimeoutMs    int             `json:"request_timeout_ms"`
+	WaitForAllReplies   bool            `json:"wait_for_all_replies"`
 	Replicas            []ReplicaConfig `json:"replicas"`
 }
 
@@ -101,8 +102,8 @@ func DefaultClusterConfig(n int, hostPrefix string, baseP2PPort, baseClientPort,
 		F:                   FaultTolerance(n),
 		CheckpointInterval:  100,
 		WatermarkWindow:     400,
-		ViewChangeTimeoutMs: 5000,
-		RequestTimeoutMs:    15000,
+		ViewChangeTimeoutMs: 300000,
+		RequestTimeoutMs:    600000,
 		Replicas:            replicas,
 	}, nil
 }
@@ -156,10 +157,10 @@ func (c *ClusterConfig) Validate() error {
 		c.WatermarkWindow = 400
 	}
 	if c.ViewChangeTimeoutMs == 0 {
-		c.ViewChangeTimeoutMs = 5000
+		c.ViewChangeTimeoutMs = 300000
 	}
 	if c.RequestTimeoutMs == 0 {
-		c.RequestTimeoutMs = 15000
+		c.RequestTimeoutMs = 600000
 	}
 	seen := make(map[int]bool, c.N)
 	for _, r := range c.Replicas {
@@ -179,19 +180,25 @@ func (c *ClusterConfig) PrimaryForView(view uint64) int {
 	return int(view % uint64(c.N))
 }
 
-// PrepareQuorum returns n-f-1 matching Prepare messages needed in addition to Pre-Prepare.
+// QuorumSize returns the smallest quorum whose intersection contains more than f replicas.
+// For the cluster sizes used here, q = floor((n+f)/2) + 1.
+func (c *ClusterConfig) QuorumSize() int {
+	return (c.N+c.F)/2 + 1
+}
+
+// PrepareQuorum returns the matching Prepare messages needed in addition to Pre-Prepare.
 func (c *ClusterConfig) PrepareQuorum() int {
-	return c.N - c.F - 1
+	return c.QuorumSize() - 1
 }
 
-// CommitQuorum returns n-f matching Commit messages needed to commit.
+// CommitQuorum returns matching Commit messages needed to commit.
 func (c *ClusterConfig) CommitQuorum() int {
-	return c.N - c.F
+	return c.QuorumSize()
 }
 
-// ReplyQuorum returns n-f matching replies required by the client.
+// ReplyQuorum returns matching replies required to accept a result.
 func (c *ClusterConfig) ReplyQuorum() int {
-	return c.N - c.F
+	return c.QuorumSize()
 }
 
 // ReplicaByID looks up a replica config by ID.

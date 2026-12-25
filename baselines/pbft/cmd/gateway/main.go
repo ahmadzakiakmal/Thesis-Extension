@@ -38,7 +38,7 @@ func main() {
 	clusterSize := flag.Int("n", envInt("PBFT_CLUSTER_SIZE", 4), "Cluster size n >= 3f + 1 (minimum 4)")
 	configPath := flag.String("config", envStr("PBFT_CLUSTER_CONFIG", ""), "Path to cluster JSON config")
 	httpPort := flag.Int("port", envInt("PBFT_GATEWAY_PORT", 8080), "HTTP gateway listen port")
-	timeoutMs := flag.Int("timeout-ms", envInt("PBFT_REQUEST_TIMEOUT_MS", 15000), "PBFT consensus timeout per request in ms")
+	timeoutMs := flag.Int("timeout-ms", envInt("PBFT_REQUEST_TIMEOUT_MS", 600000), "PBFT consensus timeout per request in ms")
 	flag.Parse()
 
 	var cfg *config.ClusterConfig
@@ -58,12 +58,19 @@ func main() {
 	}
 	defer pbftClient.Close()
 
+	persistenceURLs, err := pbftClient.ReplicaPersistenceURLs()
+	if err != nil {
+		log.Fatalf("configure replica persistence checks: %v", err)
+	}
+	persistence := newPersistenceMonitor(persistenceURLs)
+	defer persistence.Close()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = fmt.Fprintf(w, `{"status":"ok","connected_replicas":%d,"n":%d,"f":%d}`,
-			pbftClient.ConnectedReplicas(), cfg.N, cfg.F)
+		_, _ = fmt.Fprintf(w, `{"status":"ok","connected_replicas":%d,"n":%d,"f":%d,"request_timeout_ms":%d}`,
+			pbftClient.ConnectedReplicas(), cfg.N, cfg.F, *timeoutMs)
 	})
 
 	// Route all application requests (/info, /session/...) strictly through full PBFT consensus.
@@ -87,11 +94,16 @@ func main() {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Duration(*timeoutMs)*time.Millisecond)
 		defer cancel()
 
-		resp, latency, err := pbftClient.Execute(ctx, clientID, reqID, app.AppRequest{
+		requestStarted := time.Now()
+		resp, seq, _, err := pbftClient.ExecuteQuorum(ctx, clientID, reqID, app.AppRequest{
 			Method: r.Method,
 			Path:   r.URL.Path,
 			Body:   string(bodyBytes),
 		})
+		if err == nil {
+			err = persistence.Wait(ctx, seq)
+		}
+		latency := time.Since(requestStarted)
 		if err != nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusGatewayTimeout)
@@ -111,8 +123,8 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("PBFT HTTP Gateway listening on :%d (n=%d, f=%d, connected=%d)",
-			*httpPort, cfg.N, cfg.F, pbftClient.ConnectedReplicas())
+		log.Printf("PBFT HTTP Gateway listening on :%d (n=%d, f=%d, connected=%d, request_timeout_ms=%d)",
+			*httpPort, cfg.N, cfg.F, pbftClient.ConnectedReplicas(), *timeoutMs)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("gateway server error: %v", err)
 		}

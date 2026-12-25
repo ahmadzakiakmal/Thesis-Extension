@@ -36,24 +36,24 @@ type BenchmarkRecord struct {
 
 // BenchmarkSummary captures aggregate metrics alongside optional replica storage/network snapshots.
 type BenchmarkSummary struct {
-	Baseline         string                 `json:"baseline"`
-	Mode             string                 `json:"mode"`
-	NNodes           int                    `json:"n_nodes"`
-	FFaults          int                    `json:"f_faults"`
-	Concurrency      int                    `json:"concurrency"`
-	TotalRequests    int                    `json:"total_requests"`
-	SuccessfulReqs   int                    `json:"successful_requests"`
-	FailedReqs       int                    `json:"failed_requests"`
-	SuccessRatePct   float64                `json:"success_rate_pct"`
-	ElapsedSeconds   float64                `json:"elapsed_seconds"`
-	ThroughputTPS    float64                `json:"throughput_tps"`
-	AvgLatencyMs     float64                `json:"avg_latency_ms"`
-	MinLatencyMs     float64                `json:"min_latency_ms"`
-	P50LatencyMs     float64                `json:"p50_latency_ms"`
-	P95LatencyMs     float64                `json:"p95_latency_ms"`
-	P99LatencyMs     float64                `json:"p99_latency_ms"`
-	MaxLatencyMs     float64                `json:"max_latency_ms"`
-	Replica0Status   *protocol.NodeStatus   `json:"replica0_status,omitempty"`
+	Baseline       string               `json:"baseline"`
+	Mode           string               `json:"mode"`
+	NNodes         int                  `json:"n_nodes"`
+	FFaults        int                  `json:"f_faults"`
+	Concurrency    int                  `json:"concurrency"`
+	TotalRequests  int                  `json:"total_requests"`
+	SuccessfulReqs int                  `json:"successful_requests"`
+	FailedReqs     int                  `json:"failed_requests"`
+	SuccessRatePct float64              `json:"success_rate_pct"`
+	ElapsedSeconds float64              `json:"elapsed_seconds"`
+	ThroughputTPS  float64              `json:"throughput_tps"`
+	AvgLatencyMs   float64              `json:"avg_latency_ms"`
+	MinLatencyMs   float64              `json:"min_latency_ms"`
+	P50LatencyMs   float64              `json:"p50_latency_ms"`
+	P95LatencyMs   float64              `json:"p95_latency_ms"`
+	P99LatencyMs   float64              `json:"p99_latency_ms"`
+	MaxLatencyMs   float64              `json:"max_latency_ms"`
+	Replica0Status *protocol.NodeStatus `json:"replica0_status,omitempty"`
 }
 
 func main() {
@@ -130,7 +130,7 @@ func main() {
 	}()
 
 	if connected := clients[0].ConnectedReplicas(); connected < cfg.ReplyQuorum() {
-		log.Fatalf("only %d/%d replicas reachable (need at least n-f=%d)", connected, cfg.N, cfg.ReplyQuorum())
+		log.Fatalf("only %d/%d replicas reachable (need matching quorum=%d)", connected, cfg.N, cfg.ReplyQuorum())
 	}
 
 	for _, conc := range levels {

@@ -9,6 +9,10 @@ BASE_P2P_PORT=11000
 BASE_CLIENT_PORT=12000
 BASE_HTTP_PORT=13000
 GATEWAY_PORT=8080
+VIEW_CHANGE_TIMEOUT_MS=300000
+REQUEST_TIMEOUT_MS=600000
+WAIT_FOR_ALL_REPLIES=false
+INTERNAL_NETWORK_ONLY=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -20,8 +24,24 @@ while [[ $# -gt 0 ]]; do
       BASE_DIR="$2"
       shift 2
       ;;
+    --view-change-timeout-ms)
+      VIEW_CHANGE_TIMEOUT_MS="$2"
+      shift 2
+      ;;
+    --request-timeout-ms)
+      REQUEST_TIMEOUT_MS="$2"
+      shift 2
+      ;;
+    --wait-for-all-replies)
+      WAIT_FOR_ALL_REPLIES=true
+      shift
+      ;;
+    --internal-network-only)
+      INTERNAL_NETWORK_ONLY=true
+      shift
+      ;;
     *)
-      echo "Usage: $0 [-n REPLICA_COUNT (minimum 4)] [--output-dir DIR]"
+      echo "Usage: $0 [-n REPLICA_COUNT (minimum 4)] [--output-dir DIR] [--view-change-timeout-ms MS] [--request-timeout-ms MS] [--wait-for-all-replies] [--internal-network-only]"
       exit 1
       ;;
   esac
@@ -29,6 +49,10 @@ done
 
 if [[ ! "$NODES" =~ ^[1-9][0-9]*$ || "$NODES" -lt 4 ]]; then
   echo "Error: PBFT cluster size must be an integer of at least 4, got '$NODES'."
+  exit 1
+fi
+if [[ ! "$VIEW_CHANGE_TIMEOUT_MS" =~ ^[1-9][0-9]*$ || ! "$REQUEST_TIMEOUT_MS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Error: PBFT timeout values must be positive integer milliseconds."
   exit 1
 fi
 
@@ -46,8 +70,9 @@ write_cluster_json() {
     echo "  \"f\": ${FAULTS},"
     echo "  \"checkpoint_interval\": 100,"
     echo "  \"watermark_window\": 1000,"
-    echo "  \"view_change_timeout_ms\": 5000,"
-    echo "  \"request_timeout_ms\": 15000,"
+    echo "  \"view_change_timeout_ms\": ${VIEW_CHANGE_TIMEOUT_MS},"
+    echo "  \"request_timeout_ms\": ${REQUEST_TIMEOUT_MS},"
+    echo "  \"wait_for_all_replies\": ${WAIT_FOR_ALL_REPLIES},"
     echo "  \"replicas\": ["
     for i in $(seq 0 $((NODES - 1))); do
       local host="127.0.0.1"
@@ -94,10 +119,16 @@ COMPOSE_FILE="$BASE_DIR/docker-compose.yml"
       PBFT_CLUSTER_CONFIG: "/app/configs/cluster.docker.json"
       PBFT_DATA_DIR: "/app/data/node${i}"
       PBFT_BIND_ALL: "true"
+EOF
+    if [[ "$INTERNAL_NETWORK_ONLY" != "true" ]]; then
+      cat <<EOF
     ports:
       - "${p2p_port}:${p2p_port}"
       - "${client_port}:${client_port}"
       - "${http_port}:${http_port}"
+EOF
+    fi
+    cat <<EOF
     volumes:
       - ./configs:/app/configs:ro
       - pbft-data-${i}:/app/data/node${i}
@@ -120,8 +151,15 @@ EOF
     command:
       - "--config=/app/configs/cluster.docker.json"
       - "--port=${GATEWAY_PORT}"
+      - "--timeout-ms=${REQUEST_TIMEOUT_MS}"
+EOF
+  if [[ "$INTERNAL_NETWORK_ONLY" != "true" ]]; then
+    cat <<EOF
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
+EOF
+  fi
+  cat <<EOF
     volumes:
       - ./configs:/app/configs:ro
     depends_on:

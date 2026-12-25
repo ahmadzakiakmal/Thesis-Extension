@@ -17,6 +17,13 @@ const (
 	// MaxFrameSize bounds a single length-prefixed frame (16 MiB).
 	MaxFrameSize = 16 * 1024 * 1024
 	sendQueueCap = 4096
+	// A small per-replica dial pool avoids serially waiting on every peer when
+	// larger PBFT clusters start, while keeping the startup connection burst
+	// bounded across the cluster.
+	peerDialConcurrency = 4
+	peerDialTimeout     = 5 * time.Second
+	peerWriteTimeout    = 15 * time.Second
+	connWriteTimeout    = 10 * time.Second
 )
 
 // Envelope is the wire wrapper sent over length-prefixed TCP connections.
@@ -31,6 +38,7 @@ type NetworkStats struct {
 	BytesRecv    int64 `json:"bytes_recv"`
 	MessagesSent int64 `json:"messages_sent"`
 	MessagesRecv int64 `json:"messages_recv"`
+	QueueDrops   int64 `json:"queue_drops"`
 }
 
 // Metrics tracks atomic byte and message counters across connections.
@@ -39,6 +47,7 @@ type Metrics struct {
 	bytesRecv    atomic.Int64
 	messagesSent atomic.Int64
 	messagesRecv atomic.Int64
+	queueDrops   atomic.Int64
 }
 
 // Snapshot returns a point-in-time copy of network metrics.
@@ -48,6 +57,7 @@ func (m *Metrics) Snapshot() NetworkStats {
 		BytesRecv:    m.bytesRecv.Load(),
 		MessagesSent: m.messagesSent.Load(),
 		MessagesRecv: m.messagesRecv.Load(),
+		QueueDrops:   m.queueDrops.Load(),
 	}
 }
 
@@ -62,6 +72,12 @@ func (m *Metrics) addRecv(n int) {
 	if m != nil {
 		m.bytesRecv.Add(int64(n))
 		m.messagesRecv.Add(1)
+	}
+}
+
+func (m *Metrics) addQueueDrop() {
+	if m != nil {
+		m.queueDrops.Add(1)
 	}
 }
 
@@ -158,6 +174,7 @@ func (c *Conn) Send(env Envelope) bool {
 	case <-c.done:
 		return false
 	default:
+		c.metrics.addQueueDrop()
 		return false
 	}
 }
@@ -184,7 +201,7 @@ func (c *Conn) writeLoop() {
 		case <-c.done:
 			return
 		case env := <-c.sendCh:
-			_ = c.raw.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			_ = c.raw.SetWriteDeadline(time.Now().Add(connWriteTimeout))
 			if err := WriteEnvelope(bw, env, c.metrics); err != nil {
 				_ = c.Close()
 				return
@@ -218,8 +235,8 @@ type Server struct {
 	wg        sync.WaitGroup
 	done      chan struct{}
 	closeOnce sync.Once
-	mu    	  sync.Mutex
-    conns 	  map[*Conn]struct{}
+	mu        sync.Mutex
+	conns     map[*Conn]struct{}
 }
 
 // NewServer binds to addr and prepares a framed TCP server.
@@ -234,7 +251,7 @@ func NewServer(addr string, metrics *Metrics, onMessage func(*Conn, Envelope), o
 		onMessage: onMessage,
 		onClose:   onClose,
 		done:      make(chan struct{}),
-		conns: 	   make(map[*Conn]struct{}),
+		conns:     make(map[*Conn]struct{}),
 	}, nil
 }
 
@@ -265,7 +282,7 @@ func (s *Server) Serve() {
 		s.mu.Lock()
 		s.conns[conn] = struct{}{}
 		s.mu.Unlock()
-		
+
 		s.wg.Add(1)
 		go s.readLoop(conn)
 	}
@@ -279,7 +296,7 @@ func (s *Server) readLoop(conn *Conn) {
 		s.mu.Unlock()
 
 		_ = conn.Close()
-		
+
 		if s.onClose != nil {
 			s.onClose(conn)
 		}
@@ -313,12 +330,12 @@ func (s *Server) Stop() {
 	// s.wg.Wait()
 
 	s.mu.Lock()
-    for c := range s.conns {
-        _ = c.Close()
-    }
-    s.mu.Unlock()
+	for c := range s.conns {
+		_ = c.Close()
+	}
+	s.mu.Unlock()
 
-    s.wg.Wait()
+	s.wg.Wait()
 }
 
 // PeerMesh maintains persistent, auto-reconnecting TCP links to all peer replicas.
@@ -326,16 +343,21 @@ type PeerMesh struct {
 	selfID  int
 	peers   map[int]*peerLink
 	metrics *Metrics
+	dialSem chan struct{}
 	done    chan struct{}
 	once    sync.Once
 }
 
 type peerLink struct {
-	id      int
-	addr    string
-	sendCh  chan Envelope
-	metrics *Metrics
-	done    chan struct{}
+	id int
+	// addr is replaced with the numeric remote IP after the first successful
+	// dial. This avoids depending on Docker DNS for subsequent reconnects.
+	addr      string
+	sendCh    chan Envelope
+	metrics   *Metrics
+	dialSem   chan struct{}
+	connected atomic.Bool
+	done      chan struct{}
 }
 
 // NewPeerMesh creates a PeerMesh for selfID targeting all peers in peerAddrs.
@@ -344,6 +366,7 @@ func NewPeerMesh(selfID int, peerAddrs map[int]string, metrics *Metrics) *PeerMe
 		selfID:  selfID,
 		peers:   make(map[int]*peerLink, len(peerAddrs)),
 		metrics: metrics,
+		dialSem: make(chan struct{}, peerDialConcurrency),
 		done:    make(chan struct{}),
 	}
 	for id, addr := range peerAddrs {
@@ -355,12 +378,26 @@ func NewPeerMesh(selfID int, peerAddrs map[int]string, metrics *Metrics) *PeerMe
 			addr:    addr,
 			sendCh:  make(chan Envelope, sendQueueCap),
 			metrics: metrics,
+			dialSem: pm.dialSem,
 			done:    pm.done,
 		}
 		pm.peers[id] = link
 		go link.run()
 	}
 	return pm
+}
+
+// PeerLinkStatus returns the number of established outbound peer links and the
+// configured peer count. Peer links connect eagerly so Docker DNS and socket
+// setup finish before the benchmark workload starts.
+func (pm *PeerMesh) PeerLinkStatus() (connected, total int) {
+	for _, link := range pm.peers {
+		total++
+		if link.connected.Load() {
+			connected++
+		}
+	}
+	return connected, total
 }
 
 // Send enqueues env to peer targetID without blocking consensus threads.
@@ -372,8 +409,9 @@ func (pm *PeerMesh) Send(targetID int, env Envelope) {
 	select {
 	case link.sendCh <- env:
 	default:
-		// Drop oldest/overflow if peer is unreachable (e.g. stopped Byzantine replica)
-		// so healthy replicas never stall.
+		// Keep the caller nonblocking. Envelopes accepted into the queue are
+		// retried by peerLink.run until the peer is reachable.
+		pm.metrics.addQueueDrop()
 	}
 }
 
@@ -400,24 +438,79 @@ func (p *peerLink) run() {
 			_ = raw.Close()
 			raw = nil
 			bw = nil
+			p.connected.Store(false)
 		}
 	}
 	defer closeConn()
+	retryDelay := 50 * time.Millisecond
 
 	for {
+		if raw == nil {
+			select {
+			case p.dialSem <- struct{}{}:
+			case <-p.done:
+				return
+			}
+
+			conn, err := p.dial()
+			<-p.dialSem
+			if err != nil {
+				if !p.waitRetry(retryDelay) {
+					return
+				}
+				retryDelay = growRetryDelay(retryDelay)
+				continue
+			}
+			if tcpConn, ok := conn.(*net.TCPConn); ok {
+				_ = tcpConn.SetNoDelay(true)
+				_ = tcpConn.SetKeepAlive(true)
+				_ = tcpConn.SetKeepAlivePeriod(15 * time.Second)
+			}
+			raw = conn
+			bw = bufio.NewWriterSize(raw, 64*1024)
+			p.connected.Store(true)
+			retryDelay = 50 * time.Millisecond
+		}
+
+		var batch []Envelope
 		select {
 		case <-p.done:
 			return
 		case env := <-p.sendCh:
+			batch = append(batch, env)
+		}
+
+	drainBatch:
+		for len(batch) < 64 {
+			select {
+			case next := <-p.sendCh:
+				batch = append(batch, next)
+			default:
+				break drainBatch
+			}
+		}
+
+		for {
+			select {
+			case <-p.done:
+				return
+			default:
+			}
+
 			if raw == nil {
-				conn, err := net.DialTimeout("tcp", p.addr, 2*time.Second)
+				select {
+				case p.dialSem <- struct{}{}:
+				case <-p.done:
+					return
+				}
+				conn, err := p.dial()
+				<-p.dialSem
 				if err != nil {
-					// Peer unreachable; briefly wait and drop stale message if still down on retry.
-					time.Sleep(50 * time.Millisecond)
-					conn, err = net.DialTimeout("tcp", p.addr, 1*time.Second)
-					if err != nil {
-						continue
+					if !p.waitRetry(retryDelay) {
+						return
 					}
+					retryDelay = growRetryDelay(retryDelay)
+					continue
 				}
 				if tcpConn, ok := conn.(*net.TCPConn); ok {
 					_ = tcpConn.SetNoDelay(true)
@@ -426,34 +519,61 @@ func (p *peerLink) run() {
 				}
 				raw = conn
 				bw = bufio.NewWriterSize(raw, 64*1024)
+				p.connected.Store(true)
 			}
 
-			_ = raw.SetWriteDeadline(time.Now().Add(3 * time.Second))
-			if err := WriteEnvelope(bw, env, p.metrics); err != nil {
-				closeConn()
-				continue
-			}
-
-			for drained := 0; drained < 64; drained++ {
-				select {
-				case next := <-p.sendCh:
-					if err := WriteEnvelope(bw, next, p.metrics); err != nil {
-						closeConn()
-						break
-					}
-				default:
-					drained = 64
-				}
-				if raw == nil {
+			_ = raw.SetWriteDeadline(time.Now().Add(peerWriteTimeout))
+			writeFailed := false
+			for _, env := range batch {
+				if err := WriteEnvelope(bw, env, p.metrics); err != nil {
+					writeFailed = true
 					break
 				}
 			}
-
-			if raw != nil {
-				if err := bw.Flush(); err != nil {
-					closeConn()
-				}
+			if !writeFailed {
+				writeFailed = bw.Flush() != nil
 			}
+			if !writeFailed {
+				retryDelay = 50 * time.Millisecond
+				break
+			}
+
+			closeConn()
+			if !p.waitRetry(retryDelay) {
+				return
+			}
+			retryDelay = growRetryDelay(retryDelay)
 		}
+	}
+}
+
+// dial resolves a service name on the first successful connection and caches
+// the peer's numeric address for all later reconnection attempts.
+func (p *peerLink) dial() (net.Conn, error) {
+	conn, err := net.DialTimeout("tcp", p.addr, peerDialTimeout)
+	if err != nil {
+		return nil, err
+	}
+	p.addr = conn.RemoteAddr().String()
+	return conn, nil
+}
+
+func growRetryDelay(delay time.Duration) time.Duration {
+	const maxDelay = time.Second
+	delay *= 2
+	if delay > maxDelay {
+		return maxDelay
+	}
+	return delay
+}
+
+func (p *peerLink) waitRetry(delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-p.done:
+		return false
+	case <-timer.C:
+		return true
 	}
 }

@@ -109,7 +109,7 @@ func main() {
 	shardCount := flag.Int("shards", 0, "Expected SharPer shard count or proposed L2 shard count")
 	workflows := flag.Int("n", 100, "Number of full workflows to run")
 	concurrency := flag.Int("concurrency", 1, "Number of concurrent workflows")
-	timeout := flag.Duration("timeout", 2*time.Minute, "HTTP client timeout per workflow request")
+	timeout := flag.Duration("timeout", 11*time.Minute, "HTTP client timeout per workflow request")
 	packageID := flag.String("pkg", "PKG-001", "Package ID used by each workflow")
 	signature := flag.String("sig", "sig_acme_electronics_001", "Package signature used by each workflow")
 	operatorID := flag.String("operator", "OPR-001", "Operator ID used to start each session")

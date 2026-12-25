@@ -20,13 +20,16 @@ Options
   --n VALUE           Number of workflows (default 100)
   --concurrency VALUE Concurrent workflows (default 1)
   --pbft-nodes VALUE  PBFT replica count (minimum 4, default 10)
+  --pbft-view-change-timeout-ms VALUE  PBFT view-change timeout (default 300000)
+  --pbft-request-timeout-ms VALUE      PBFT consensus timeout per request (default 600000)
+  --pbft-mesh-timeout-seconds VALUE    PBFT peer startup timeout (default 900)
   --sharper-shards N  SharPer cluster count with four replicas each (default 3)
   --l1-nodes VALUE    Proposed-method L1 validator count (default 4, minimum 4)
   --l2-nodes VALUE    Proposed-method L2 shard count (default 2, range 1-52)
   --shard-id VALUE    SharPer shard ID or 'all' for round-robin routing (default 0)
   --pkg VALUE         Package ID or proposed-method base ID (default PKG-001)
   --sig VALUE         Package signature
-  --timeout VALUE     HTTP timeout such as 2m (default 2m)
+  --timeout VALUE     HTTP timeout such as 11m (default 11m)
   --out-dir PATH      Directory for CSVs, summary JSON, and container logs (default ./records)
 EOF
 }
@@ -49,6 +52,9 @@ MEMORY="1g"
 WORKFLOWS="100"
 CONCURRENCY="1"
 PBFT_NODES="10"
+PBFT_VIEW_CHANGE_TIMEOUT_MS="300000"
+PBFT_REQUEST_TIMEOUT_MS="600000"
+PBFT_MESH_TIMEOUT_SECONDS="900"
 SHARPER_SHARDS="3"
 SHARPER_NODES_PER_SHARD="4"
 L1_NODES="4"
@@ -56,7 +62,7 @@ L2_NODES="2"
 SHARD_ID="0"
 PACKAGE_ID="PKG-001"
 SIGNATURE="sig_acme_electronics_001"
-TIMEOUT="2m"
+TIMEOUT="11m"
 OUT_DIR="$SCRIPT_DIR/records"
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -65,6 +71,9 @@ while [[ $# -gt 0 ]]; do
     --n) WORKFLOWS="$2"; shift 2 ;;
     --concurrency) CONCURRENCY="$2"; shift 2 ;;
     --pbft-nodes) PBFT_NODES="$2"; shift 2 ;;
+    --pbft-view-change-timeout-ms) PBFT_VIEW_CHANGE_TIMEOUT_MS="$2"; shift 2 ;;
+    --pbft-request-timeout-ms) PBFT_REQUEST_TIMEOUT_MS="$2"; shift 2 ;;
+    --pbft-mesh-timeout-seconds) PBFT_MESH_TIMEOUT_SECONDS="$2"; shift 2 ;;
     --sharper-shards) SHARPER_SHARDS="$2"; shift 2 ;;
     --l1-nodes) L1_NODES="$2"; shift 2 ;;
     --l2-nodes) L2_NODES="$2"; shift 2 ;;
@@ -84,6 +93,10 @@ if [[ ! "$WORKFLOWS" =~ ^[1-9][0-9]*$ || ! "$CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; t
 fi
 if [[ "$METHOD" == "pbft" && ! "$PBFT_NODES" =~ ^[1-9][0-9]*$ ]]; then
   echo "--pbft-nodes must be a positive integer" >&2
+  exit 2
+fi
+if [[ "$METHOD" == "pbft" && ( ! "$PBFT_VIEW_CHANGE_TIMEOUT_MS" =~ ^[1-9][0-9]*$ || ! "$PBFT_REQUEST_TIMEOUT_MS" =~ ^[1-9][0-9]*$ || ! "$PBFT_MESH_TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ) ]]; then
+  echo "PBFT timeout values must be positive integers. Peer-mesh timeout is in seconds and the others are in milliseconds" >&2
   exit 2
 fi
 if [[ "$METHOD" == "sharper" ]]; then
@@ -148,6 +161,7 @@ ENDPOINT=""
 BENCHMARK_NODES="0"
 BENCHMARK_SHARDS="0"
 BASELINE_STARTED="false"
+BENCHMARK_STARTED="false"
 PROPOSED_L1_STARTED="false"
 PROPOSED_L2_STARTED="false"
 L1_PROJECT="${PROJECT}-l1"
@@ -158,6 +172,7 @@ RUNTIME_L2="$RUNTIME_DIR/l2"
 L1_LIMITS="$RUNTIME_L1/compose-limits.yml"
 L2_LIMITS="$RUNTIME_L2/compose-limits.yml"
 LOG_PATH="$OUT_DIR/${RUN_TAG}_${METHOD}_containers.log"
+PBFT_MESH_FAILURE_REPORT=""
 
 cleanup() {
   local exit_code=$?
@@ -165,6 +180,24 @@ cleanup() {
   set +e
   if [[ "$BASELINE_STARTED" == "true" ]]; then
     "${BASELINE_COMPOSE[@]}" logs --no-color > "$LOG_PATH" 2>&1
+    if [[ "$METHOD" == "pbft" && -n "$PBFT_MESH_FAILURE_REPORT" ]]; then
+      {
+        printf '\nPBFT peer mesh readiness failed after %s seconds\n' "$PBFT_MESH_TIMEOUT_SECONDS"
+        printf 'Last readiness report: %s\n' "$PBFT_MESH_FAILURE_REPORT"
+      } >> "$LOG_PATH"
+    fi
+    if [[ "$METHOD" == "pbft" && "$BENCHMARK_STARTED" == "true" ]]; then
+      {
+        printf '\nPBFT final replica status snapshots\n'
+        for ((node_id = 0; node_id < PBFT_NODES; node_id++)); do
+          printf 'pbft-node%s status=' "$node_id"
+          "${BASELINE_COMPOSE[@]}" exec -T "pbft-node${node_id}" \
+            curl --max-time 3 -fsS "http://localhost:$((13000 + node_id))/status" || \
+            printf '{"error":"status unavailable"}'
+          printf '\n'
+        done
+      } >> "$LOG_PATH" 2>&1
+    fi
     "${BASELINE_COMPOSE[@]}" down --volumes --remove-orphans || teardown_failed=true
   elif [[ "$METHOD" == "proposed" ]]; then
     if [[ "$PROPOSED_L2_STARTED" == "true" ]]; then
@@ -207,13 +240,134 @@ wait_for_url() {
   return 1
 }
 
+wait_for_pbft_gateway() {
+  local wait_seconds=$((PBFT_NODES * 10))
+  local tries
+  if (( wait_seconds < 180 )); then
+    wait_seconds=180
+  fi
+  tries=$(((wait_seconds + 1) / 2))
+  for ((attempt = 1; attempt <= tries; attempt++)); do
+    if "${BASELINE_COMPOSE[@]}" exec -T pbft-gateway \
+      curl --max-time 3 -fsS "http://127.0.0.1:8080/health" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 2
+  done
+  echo "Timed out after ${wait_seconds}s waiting for the PBFT gateway inside its Docker network" >&2
+  "${BASELINE_COMPOSE[@]}" logs --tail 30 pbft-gateway >&2 || true
+  return 1
+}
+
+wait_for_pbft_peer_mesh() {
+  local deadline=$((SECONDS + PBFT_MESH_TIMEOUT_SECONDS))
+  local expected_links=$((PBFT_NODES - 1))
+  local status_report last_report=$SECONDS
+  local node_id ip_output
+  local -a node_containers=() node_ips=()
+
+  for ((node_id = 0; node_id < PBFT_NODES; node_id++)); do
+    node_containers+=("${PROJECT}-pbft-node${node_id}")
+  done
+
+  while (( SECONDS < deadline )); do
+    ip_output="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${node_containers[@]}" 2>/dev/null)" || ip_output=""
+    node_ips=()
+    if [[ -n "$ip_output" ]]; then
+      mapfile -t node_ips <<< "$ip_output"
+    fi
+
+    if [[ "${#node_ips[@]}" -eq "$PBFT_NODES" ]]; then
+      status_report="$("${BASELINE_COMPOSE[@]}" exec -T pbft-node0 bash -c '
+      node_count="$1"
+      expected_links="$2"
+      shift 2
+      peer_ips=("$@")
+      probe_dir="$(mktemp -d)"
+      probe_pids=()
+
+      probe_node() {
+        local node_id="$1" host="$2" status connected total
+        status="$(curl --connect-timeout 1 --max-time 4 -fsS "http://${host}:$((13000 + node_id))/status" 2>/dev/null)" || {
+          printf "node%s status unavailable" "$node_id" > "$probe_dir/$node_id"
+          return 0
+        }
+        connected="$(printf "%s" "$status" | jq -r ".peer_links_connected // empty")"
+        total="$(printf "%s" "$status" | jq -r ".peer_links_total // empty")"
+        if [[ ! "$connected" =~ ^[0-9]+$ || ! "$total" =~ ^[0-9]+$ || "$connected" -lt "$expected_links" || "$total" -ne "$expected_links" ]]; then
+          printf "node%s links %s/%s" "$node_id" "$connected" "$total" > "$probe_dir/$node_id"
+          return 0
+        fi
+        printf "ready" > "$probe_dir/$node_id"
+      }
+
+      for ((node_id = 0; node_id < node_count; node_id++)); do
+        host="${peer_ips[$node_id]}"
+        if [[ "$node_id" -eq 0 ]]; then
+          host="localhost"
+        fi
+        probe_node "$node_id" "$host" &
+        probe_pids+=("$!")
+        if (( ${#probe_pids[@]} >= 8 )); then
+          wait "${probe_pids[0]}" || true
+          probe_pids=("${probe_pids[@]:1}")
+        fi
+      done
+
+      for probe_pid in "${probe_pids[@]}"; do
+        wait "$probe_pid" || true
+      done
+      status_report=""
+      for ((node_id = 0; node_id < node_count; node_id++)); do
+        result="$(cat "$probe_dir/$node_id" 2>/dev/null || printf "node%s probe failed" "$node_id")"
+        if [[ "$result" != "ready" ]]; then
+          if [[ -n "$status_report" ]]; then
+            status_report+=", "
+          fi
+          status_report+="$result"
+        fi
+      done
+      rm -rf "$probe_dir"
+      if [[ -n "$status_report" ]]; then
+        printf "%s" "$status_report"
+        exit 1
+      fi
+      printf "ready"
+      ' -- "$PBFT_NODES" "$expected_links" "${node_ips[@]}" 2>/dev/null)" || true
+    else
+      status_report="container IPs unavailable"
+    fi
+
+    if [[ "$status_report" == "ready" ]]; then
+      echo "PBFT peer mesh ready: all $PBFT_NODES replicas have $expected_links/$expected_links outbound links"
+      return 0
+    fi
+    if (( SECONDS - last_report >= 15 )); then
+      echo "Waiting for PBFT peer mesh: ${status_report:-status check unavailable}"
+      last_report=$SECONDS
+    fi
+    sleep 2
+  done
+
+  PBFT_MESH_FAILURE_REPORT="${status_report:-unavailable}"
+  echo "Timed out after ${PBFT_MESH_TIMEOUT_SECONDS}s waiting for PBFT peer links to connect. Last check: ${PBFT_MESH_FAILURE_REPORT}" >&2
+  return 1
+}
+
+BENCHMARK_DOCKER_NETWORK="host"
 case "$METHOD" in
   pbft|sharper)
     BASELINE_DIR="$REPO_ROOT/baselines/$METHOD"
     if [[ "$METHOD" == "pbft" ]]; then
       bash "$BASELINE_DIR/scripts/setup-cluster.sh" --nodes "$PBFT_NODES" \
-        --output-dir "$RUNTIME_DIR" --dynamic-gateway-port
+        --output-dir "$RUNTIME_DIR" \
+        --view-change-timeout-ms "$PBFT_VIEW_CHANGE_TIMEOUT_MS" \
+        --request-timeout-ms "$PBFT_REQUEST_TIMEOUT_MS" \
+        --wait-for-all-replies \
+        --internal-network-only
       BENCHMARK_NODES="$PBFT_NODES"
+      BENCHMARK_DOCKER_NETWORK="${PROJECT}_pbft-network"
+      ENDPOINT="http://pbft-gateway:8080"
     else
       bash "$BASELINE_DIR/scripts/setup-cluster.sh" --shards "$SHARPER_SHARDS" \
         --nodes-per-shard "$SHARPER_NODES_PER_SHARD" --output-dir "$RUNTIME_DIR"
@@ -236,17 +390,27 @@ case "$METHOD" in
 
     docker build -t "${METHOD}-baseline:latest" "$BASELINE_DIR"
     BASELINE_STARTED="true"
-    "${BASELINE_COMPOSE[@]}" up -d
     if [[ "$METHOD" == "pbft" ]]; then
-      GATEWAY_BINDING="$("${BASELINE_COMPOSE[@]}" port pbft-gateway 8080)"
-      GATEWAY_HOST_PORT="${GATEWAY_BINDING##*:}"
-      if [[ ! "$GATEWAY_HOST_PORT" =~ ^[0-9]+$ ]]; then
-        echo "Failed to determine the PBFT gateway's published host port from '$GATEWAY_BINDING'" >&2
+      node_services=()
+      for ((node_id = 0; node_id < PBFT_NODES; node_id++)); do
+        node_services+=("pbft-node${node_id}")
+      done
+      "${BASELINE_COMPOSE[@]}" up -d "${node_services[@]}"
+      wait_for_pbft_peer_mesh
+      "${BASELINE_COMPOSE[@]}" up -d pbft-gateway
+      wait_for_pbft_gateway
+      gateway_ip="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${PROJECT}-pbft-gateway" 2>/dev/null)"
+      if [[ -z "$gateway_ip" ]]; then
+        echo "Could not determine the PBFT gateway container IP" >&2
         exit 1
       fi
-      ENDPOINT="http://127.0.0.1:${GATEWAY_HOST_PORT}"
+      # Docker Desktop's embedded DNS can time out with a 36-replica mesh.
+      # The gateway IP is stable for this run and avoids a DNS lookup per request.
+      ENDPOINT="http://${gateway_ip}:8080"
+    else
+      "${BASELINE_COMPOSE[@]}" up -d
+      wait_for_url "$ENDPOINT/health"
     fi
-    wait_for_url "$ENDPOINT/health"
     ;;
   proposed)
     for tool in cometbft jq sed; do
@@ -299,11 +463,23 @@ if [[ "$METHOD" == "proposed" ]]; then
   echo "Proposed topology: L1=$L1_NODES validators L2=$L2_NODES shards"
 fi
 
-docker run --rm --network host \
+DOCKER_USER_ARGS=(--user "$(id -u):$(id -g)")
+DOCKER_VOLUME_SOURCE="$OUT_DIR"
+MSYS_PATH_CONVERSION=false
+case "${OSTYPE:-}" in
+  msys*|cygwin*)
+    # Windows ACLs do not map Git Bash's synthetic UID/GID to container ownership.
+    DOCKER_USER_ARGS=()
+    DOCKER_VOLUME_SOURCE="$(cygpath -m "$OUT_DIR")"
+    MSYS_PATH_CONVERSION=true
+    ;;
+esac
+
+DOCKER_RUN_ARGS=(run --rm --network "$BENCHMARK_DOCKER_NETWORK" \
   --cpus="$CPUS" \
   --memory="$MEMORY" \
-  --user "$(id -u):$(id -g)" \
-  --volume "$OUT_DIR:/app/records" \
+  "${DOCKER_USER_ARGS[@]}" \
+  --volume "$DOCKER_VOLUME_SOURCE:/app/records" \
   thesis-e2e-benchmark:local \
   -method="$METHOD" \
   -url="$ENDPOINT" \
@@ -314,8 +490,13 @@ docker run --rm --network host \
   -concurrency="$CONCURRENCY" \
   -pkg="$PACKAGE_ID" \
   -sig="$SIGNATURE" \
-  -timeout="$TIMEOUT" \
-  -out-dir=/app/records
+  -timeout="$TIMEOUT")
+BENCHMARK_STARTED="true"
+if [[ "$MSYS_PATH_CONVERSION" == "true" ]]; then
+  MSYS2_ARG_CONV_EXCL='*' docker "${DOCKER_RUN_ARGS[@]}"
+else
+  docker "${DOCKER_RUN_ARGS[@]}"
+fi
 
 echo "Run artifacts are in $OUT_DIR"
 echo "Container log will be written to $LOG_PATH"

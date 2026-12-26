@@ -1,0 +1,19 @@
+{
+  "baseline": "pbft",
+  "n_nodes": 28,
+  "total_nodes": 28,
+  "f_faults": 9,
+  "concurrency": 100,
+  "requested_workflows": 100,
+  "committed_workflows": 100,
+  "failed_workflows": 0,
+  "success_rate_pct": 100,
+  "elapsed_seconds": 23.971,
+  "committed_throughput_workflows_per_sec": 4.172,
+  "avg_end_to_end_latency_ms": 22325.781,
+  "min_end_to_end_latency_ms": 19468.981,
+  "p50_end_to_end_latency_ms": 22467.538,
+  "p95_end_to_end_latency_ms": 23467.081,
+  "p99_end_to_end_latency_ms": 23844.006,
+  "max_end_to_end_latency_ms": 23938.743
+}

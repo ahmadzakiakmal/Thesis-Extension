@@ -52,13 +52,28 @@ The suite runs 100 workflows at concurrency 100 for each configuration. The defa
 | 48-node | 12 clusters × 4 replicas | 48 replicas, f = 15 | 4 L1 + 44 L2 |
 | 56-node | 14 clusters × 4 replicas | 56 replicas, f = 18 | 4 L1 + 52 L2 |
 
-### Run all ten scenarios in one command
+### Run all ten scenarios for one method
+
+Use `--method` to run all ten node-count scenarios for only PBFT, SharPer, or
+the proposed method. For example, to run only PBFT:
+
+```sh
+bash ./run-all.sh --method pbft --cpus 1.0 --memory 1g
+```
+
+The method values are `pbft`, `sharper`, and `proposed`. Each selected method
+runs once for every scenario and saves results under
+`records/scenario-<total_nodes>/`. The same option works with
+`run-scenario.sh` when you want one node-count scenario only, such as
+`bash ./run-scenario.sh 20 --method sharper`.
+
+### Run all methods across all ten scenarios
 
 ```sh
 bash ./run-all.sh --cpus 1.0 --memory 1g
 ```
 
-The suite runs SharPer, PBFT, and the proposed method sequentially for each of the ten scenarios in ascending node-count order. Each method tears down its Docker stack before the next one starts. The flags apply the same limits to all thirty runs and can be omitted to use the defaults.
+The default `--method all` behavior runs SharPer, PBFT, and the proposed method sequentially for each of the ten scenarios in ascending node-count order. Each method tears down its Docker stack before the next one starts. The flags apply the same limits to all thirty runs and can be omitted to use the defaults.
 
 Results from every run are written directly into the directory for that scenario.
 
@@ -76,11 +91,11 @@ records/
   scenario-56/
 ```
 
-Each scenario directory holds the workflow CSVs, step CSVs, summary JSONs, and container logs for its three methods. A runner error stops the selected scenario and the all-scenarios command, preserving results already saved. Individual workflow failures are recorded in the summaries and the benchmark run continues.
+Each scenario directory holds the workflow CSVs, step CSVs, summary JSONs, and container logs for the methods you selected. A runner error stops the selected scenario and the all-scenarios command, preserving results already saved. Individual workflow failures are recorded in the summaries and the benchmark run continues.
 
 ### Run one scenario by itself
 
-Pass the total node count to run SharPer, PBFT, and the proposed method for only that scenario.
+Pass the total node count to run all methods for only that scenario, or pass `--method` to restrict it to one method.
 
 ```sh
 bash ./run-scenario.sh 8 --cpus 1.0 --memory 1g
@@ -98,7 +113,7 @@ The PBFT end-to-end gateway waits for a matching reply quorum and then checks ev
 
 The runner builds the selected method’s Docker images and generates that run’s cluster configuration and Compose files in `runtime/`. It sets the same CPU and memory caps on the nodes, gateways, PostgreSQL services, and benchmark client. Run individual configurations one at a time on the same host. The runner removes the temporary stack and saves output and container logs under `records/` by default. Use `./run.sh … --out-dir PATH` to choose a results directory for an individual run.
 
-PBFT replicas, gateway, and benchmark client communicate inside that run's private Docker network, so PBFT does not publish node or gateway ports on the host. SharPer uses host port `8081`. Proposed runs map L1 ports `5000` through `5003` and L2 ports `7000` through `7051` for the 56-node scenario, so keep those ports free before running those methods.
+PBFT replicas, gateway, and benchmark client communicate inside that run's private Docker network, so PBFT does not publish node or gateway ports on the host. SharPer uses host port `8081`. Proposed runs map L1 ports `5000` through `5003` and L2 ports `7000` through `7051` for the 56-node scenario by default. If any proposed HTTP host ports are already in use, set `--l1-http-port-base` or `--l2-http-port-base` to a free range. For example, `bash ./run-all.sh --method proposed --l1-http-port-base 5010 --l2-http-port-base 7010` runs the proposed method across all scenarios using L1 ports `5010` through `5013` and L2 ports beginning at `7010`. The service ports inside the Docker network remain unchanged. The same flags are available in `run-scenario.sh` and `run.sh`.
 
 At 56 nodes, the proposed topology contains 4 L1 validators, 4 L1 PostgreSQL services, 52 L2 services, and 52 L2 PostgreSQL services. The benchmark client brings the total to 113 containers. A `1g` memory cap applies to each container and does not reserve 1 GiB from the host. The aggregate caps could reach 113 GiB if every container used its full limit. Actual feasibility depends on host memory and Docker overhead, so the largest workload needs a host with enough available RAM. The `1.0` CPU cap is also per container, and all containers share the host’s CPU capacity.
 

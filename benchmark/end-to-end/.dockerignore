@@ -8,4 +8,8 @@ run-scenario.sh
 compose.*.yml
 .gitignore
 .dockerignore
-records
+records/*
+!records/scenario-*/
+records/scenario-*/*
+!records/scenario-*/*_summary.json
+!records/scenario-*/.gitkeep

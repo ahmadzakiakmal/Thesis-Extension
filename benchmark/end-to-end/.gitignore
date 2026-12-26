@@ -1,5 +1,7 @@
 /runtime/
+# Keep scenario summaries eligible for Git while ignoring all other generated results.
 /records/*
 !/records/scenario-*/
 /records/scenario-*/*
+!/records/scenario-*/*_summary.json
 !/records/scenario-*/.gitkeep

@@ -26,6 +26,8 @@ Options
   --sharper-shards N  SharPer cluster count with four replicas each (default 3)
   --l1-nodes VALUE    Proposed-method L1 validator count (default 4, minimum 4)
   --l2-nodes VALUE    Proposed-method L2 shard count (default 2, range 1-52)
+  --l1-http-port-base VALUE  Proposed L1 host HTTP port base (default 5000)
+  --l2-http-port-base VALUE  Proposed L2 host HTTP port base (default 7000)
   --shard-id VALUE    SharPer shard ID or 'all' for round-robin routing (default 0)
   --pkg VALUE         Package ID or proposed-method base ID (default PKG-001)
   --sig VALUE         Package signature
@@ -59,6 +61,8 @@ SHARPER_SHARDS="3"
 SHARPER_NODES_PER_SHARD="4"
 L1_NODES="4"
 L2_NODES="2"
+L1_HTTP_PORT_BASE="5000"
+L2_HTTP_PORT_BASE="7000"
 SHARD_ID="0"
 PACKAGE_ID="PKG-001"
 SIGNATURE="sig_acme_electronics_001"
@@ -77,6 +81,8 @@ while [[ $# -gt 0 ]]; do
     --sharper-shards) SHARPER_SHARDS="$2"; shift 2 ;;
     --l1-nodes) L1_NODES="$2"; shift 2 ;;
     --l2-nodes) L2_NODES="$2"; shift 2 ;;
+    --l1-http-port-base) L1_HTTP_PORT_BASE="$2"; shift 2 ;;
+    --l2-http-port-base) L2_HTTP_PORT_BASE="$2"; shift 2 ;;
     --shard-id) SHARD_ID="$2"; shift 2 ;;
     --pkg) PACKAGE_ID="$2"; shift 2 ;;
     --sig) SIGNATURE="$2"; shift 2 ;;
@@ -118,6 +124,24 @@ fi
 if [[ ! "$L2_NODES" =~ ^[1-9][0-9]*$ || "$L2_NODES" -gt 52 ]]; then
   echo "--l2-nodes must be an integer from 1 through 52" >&2
   exit 2
+fi
+if [[ "$METHOD" == "proposed" ]]; then
+  if [[ ! "$L1_HTTP_PORT_BASE" =~ ^[1-9][0-9]{0,4}$ ]]; then
+    echo "--l1-http-port-base must be a positive integer" >&2
+    exit 2
+  fi
+  if (( L1_HTTP_PORT_BASE > 65535 || L1_HTTP_PORT_BASE + L1_NODES - 1 > 65535 )); then
+    echo "--l1-http-port-base and its L1 port range must fit in 1 through 65535" >&2
+    exit 2
+  fi
+  if [[ ! "$L2_HTTP_PORT_BASE" =~ ^[1-9][0-9]{0,4}$ ]]; then
+    echo "--l2-http-port-base must be a positive integer" >&2
+    exit 2
+  fi
+  if (( L2_HTTP_PORT_BASE > 65535 || L2_HTTP_PORT_BASE + L2_NODES - 1 > 65535 )); then
+    echo "--l2-http-port-base and its L2 port range must fit in 1 through 65535" >&2
+    exit 2
+  fi
 fi
 if [[ -z "$CPUS" || -z "$MEMORY" ]]; then
   echo "--cpus and --memory must be non-empty" >&2
@@ -436,23 +460,39 @@ case "$METHOD" in
       cd "$RUNTIME_L2"
       bash "$REPO_ROOT/layer-2/setup-l2-network.sh" -n "$L2_NODES"
     )
+    # Native Windows CometBFT writes backslashes in relative paths in config.toml.
+    # Those files are bind-mounted into Linux containers, where backslashes are literal characters.
+    for ((index = 0; index < L1_NODES; index++)); do
+      config_path="$RUNTIME_L1/node-config/node${index}/config/config.toml"
+      sed -i 's#\\#/#g' "$config_path"
+    done
+    for ((index = 0; index < L1_NODES; index++)); do
+      internal_port=$((5000 + index))
+      host_port=$((L1_HTTP_PORT_BASE + index))
+      sed -i "s|${internal_port}:${internal_port}|${host_port}:${internal_port}|" "$RUNTIME_L1/docker-compose.yml"
+    done
+    for ((index = 0; index < L2_NODES; index++)); do
+      internal_port=$((7000 + index))
+      host_port=$((L2_HTTP_PORT_BASE + index))
+      sed -i "s|${internal_port}:7000|${host_port}:7000|" "$RUNTIME_L2/docker-compose.yml"
+    done
     docker build -t l1-node:latest -f "$REPO_ROOT/layer-1/Dockerfile" "$REPO_ROOT/layer-1"
     PROPOSED_L1_STARTED="true"
     docker compose -p "$L1_PROJECT" \
       -f "$RUNTIME_L1/docker-compose.yml" \
       -f "$L1_LIMITS" up -d
-    wait_for_url "http://127.0.0.1:5000/l1/status"
+    wait_for_url "http://127.0.0.1:${L1_HTTP_PORT_BASE}/l1/status"
 
     PROPOSED_L2_STARTED="true"
     docker compose --project-directory "$REPO_ROOT/layer-2" -p "$L2_PROJECT" \
       -f "$RUNTIME_L2/docker-compose.yml" \
       -f "$L2_LIMITS" up -d --build
-    ENDPOINT="http://127.0.0.1:7000"
+    ENDPOINT="http://127.0.0.1:${L2_HTTP_PORT_BASE}"
     BENCHMARK_NODES="$L1_NODES"
     BENCHMARK_SHARDS="$L2_NODES"
     echo "L1 max subscriptions per client: $L1_MAX_SUBSCRIPTIONS"
     for ((index = 0; index < L2_NODES; index++)); do
-      wait_for_url "http://127.0.0.1:$((7000 + index))/info"
+      wait_for_url "http://127.0.0.1:$((L2_HTTP_PORT_BASE + index))/info"
     done
     ;;
 esac

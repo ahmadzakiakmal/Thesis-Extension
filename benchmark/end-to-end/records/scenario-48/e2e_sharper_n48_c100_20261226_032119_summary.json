@@ -1,0 +1,22 @@
+{
+  "baseline": "sharper",
+  "n_nodes": 48,
+  "total_nodes": 48,
+  "f_faults": 1,
+  "num_shards": 12,
+  "nodes_per_shard": 4,
+  "f_faults_per_shard": 1,
+  "concurrency": 100,
+  "requested_workflows": 100,
+  "committed_workflows": 100,
+  "failed_workflows": 0,
+  "success_rate_pct": 100,
+  "elapsed_seconds": 3.009,
+  "committed_throughput_workflows_per_sec": 33.235,
+  "avg_end_to_end_latency_ms": 2734.43,
+  "min_end_to_end_latency_ms": 2291.948,
+  "p50_end_to_end_latency_ms": 2744.622,
+  "p95_end_to_end_latency_ms": 2980.55,
+  "p99_end_to_end_latency_ms": 2995.985,
+  "max_end_to_end_latency_ms": 3004.309
+}

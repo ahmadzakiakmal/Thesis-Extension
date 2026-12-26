@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="600" viewBox="0 0 1300 600" role="img" aria-labelledby="title desc">
+<title id="title">Committed throughput by node scenario</title>
+<desc id="desc">Line graph comparing committed workflow throughput for SharPer, PBFT and Proposed.</desc>
+<rect width="1300" height="600" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#202b3c">
+<text x="36" y="42" font-size="27" font-weight="700">Committed throughput by node scenario</text>
+<text x="36" y="69" font-size="15" fill="#58677a">Concurrency 100 - higher is better</text>
+<text x="112" y="99" font-size="14" font-weight="600">Throughput (workflows/s)</text>
+<path d="M 112 452.0 H 1240" stroke="#dce3eb" stroke-width="1"/>
+<text x="100" y="457.0" font-size="13" text-anchor="end" fill="#58677a">0</text>
+<path d="M 112 368.0 H 1240" stroke="#dce3eb" stroke-width="1"/>
+<text x="100" y="373.0" font-size="13" text-anchor="end" fill="#58677a">10</text>
+<path d="M 112 284.0 H 1240" stroke="#dce3eb" stroke-width="1"/>
+<text x="100" y="289.0" font-size="13" text-anchor="end" fill="#58677a">20</text>
+<path d="M 112 200.0 H 1240" stroke="#dce3eb" stroke-width="1"/>
+<text x="100" y="205.0" font-size="13" text-anchor="end" fill="#58677a">30</text>
+<path d="M 112 116.0 H 1240" stroke="#dce3eb" stroke-width="1"/>
+<text x="100" y="121.0" font-size="13" text-anchor="end" fill="#58677a">40</text>
+<path d="M 112 116 V 452 H 1240" fill="none" stroke="#8190a3" stroke-width="1.3"/>
+<path d="M 192.0 244.5 L 385.6 240.7 L 579.2 228.0 L 772.8 216.9 L 966.4 212.0 L 1160.0 207.6" fill="none" stroke="#087f70" stroke-width="3" stroke-linecap="round"  />
+<path d="M 192.0 359.4 L 385.6 384.4 L 579.2 406.5 L 772.8 406.3 L 966.4 411.8 L 1160.0 417.0" fill="none" stroke="#c15c14" stroke-width="3" stroke-linecap="round"  />
+<path d="M 192.0 188.7 L 385.6 162.7 L 579.2 166.4 L 772.8 131.3 L 966.4 199.8 L 1160.0 235.3" fill="none" stroke="#315eb5" stroke-width="3" stroke-linecap="round"  />
+<circle cx="192.0" cy="244.5" r="5" fill="#087f70"/>
+<rect x="187.0" y="354.4" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 192.0 182.7 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="202.0" y="178.7" font-size="13" fill="#315eb5" font-weight="700">31.3</text>
+<text x="202.0" y="234.5" font-size="13" fill="#087f70" font-weight="700">24.7</text>
+<text x="202.0" y="349.4" font-size="13" fill="#c15c14" font-weight="700">11.0</text>
+<text x="192.0" y="479" font-size="15" text-anchor="middle" font-weight="600">8-node</text>
+<circle cx="385.6" cy="240.7" r="5" fill="#087f70"/>
+<rect x="380.6" y="379.4" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 385.6 156.7 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="395.6" y="152.7" font-size="13" fill="#315eb5" font-weight="700">34.4</text>
+<text x="395.6" y="230.7" font-size="13" fill="#087f70" font-weight="700">25.2</text>
+<text x="395.6" y="374.4" font-size="13" fill="#c15c14" font-weight="700">8.1</text>
+<text x="385.6" y="479" font-size="15" text-anchor="middle" font-weight="600">12-node</text>
+<circle cx="579.2" cy="228.0" r="5" fill="#087f70"/>
+<rect x="574.2" y="401.5" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 579.2 160.4 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="589.2" y="156.4" font-size="13" fill="#315eb5" font-weight="700">34.0</text>
+<text x="589.2" y="218.0" font-size="13" fill="#087f70" font-weight="700">26.7</text>
+<text x="589.2" y="396.5" font-size="13" fill="#c15c14" font-weight="700">5.4</text>
+<text x="579.2" y="479" font-size="15" text-anchor="middle" font-weight="600">16-node</text>
+<circle cx="772.8" cy="216.9" r="5" fill="#087f70"/>
+<rect x="767.8" y="401.3" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 772.8 125.3 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="782.8" y="128" font-size="13" fill="#315eb5" font-weight="700">38.2</text>
+<text x="782.8" y="206.9" font-size="13" fill="#087f70" font-weight="700">28.0</text>
+<text x="782.8" y="396.3" font-size="13" fill="#c15c14" font-weight="700">5.4</text>
+<text x="772.8" y="479" font-size="15" text-anchor="middle" font-weight="600">20-node</text>
+<circle cx="966.4" cy="212.0" r="5" fill="#087f70"/>
+<rect x="961.4" y="406.8" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 966.4 193.8 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="976.4" y="189.8" font-size="13" fill="#315eb5" font-weight="700">30.0</text>
+<text x="976.4" y="205.8" font-size="13" fill="#087f70" font-weight="700">28.6</text>
+<text x="976.4" y="401.8" font-size="13" fill="#c15c14" font-weight="700">4.8</text>
+<text x="966.4" y="479" font-size="15" text-anchor="middle" font-weight="600">24-node</text>
+<circle cx="1160.0" cy="207.6" r="5" fill="#087f70"/>
+<rect x="1155.0" y="412.0" width="10" height="10" rx="1" fill="#c15c14"/>
+<path d="M 1160.0 229.3 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="1170.0" y="197.6" font-size="13" fill="#087f70" font-weight="700">29.1</text>
+<text x="1170.0" y="225.3" font-size="13" fill="#315eb5" font-weight="700">25.8</text>
+<text x="1170.0" y="407.0" font-size="13" fill="#c15c14" font-weight="700">4.2</text>
+<text x="1160.0" y="479" font-size="15" text-anchor="middle" font-weight="600">28-node</text>
+<path d="M 36 504 H 1264" stroke="#dce3eb"/>
+<path d="M 50 528 h 32" stroke="#087f70" stroke-width="3"  />
+<circle cx="66.0" cy="528.0" r="5" fill="#087f70"/>
+<text x="93" y="533" font-size="15" >SharPer</text>
+<path d="M 700 528 h 32" stroke="#c15c14" stroke-width="3"  />
+<rect x="711.0" y="523.0" width="10" height="10" rx="1" fill="#c15c14"/>
+<text x="743" y="533" font-size="15" >PBFT</text>
+<path d="M 50 560 h 32" stroke="#315eb5" stroke-width="3"  />
+<path d="M 66.0 554.0 l 6 6 -6 6 -6 -6 Z" fill="#315eb5"/>
+<text x="93" y="565" font-size="15" >Proposed</text>
+</g></svg>

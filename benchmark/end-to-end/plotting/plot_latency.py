@@ -16,6 +16,7 @@ from xml.sax.saxutils import escape
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parent / "records"
+MAX_NODES = 28
 METHODS = {"SharPer": "sharper", "PBFT": "pbft", "Proposed": "proposed"}
 LEGACY_CONFIGS = {
     8: {"SharPer": "sharper_n8", "PBFT": "pbft_n7", "Proposed": "proposed_n4_l2n4"},
@@ -35,7 +36,9 @@ def latest_summary(paths):
     return max(candidates)[-1] if candidates else None
 
 
-def load_summaries(records):
+def load_summaries(records, metric="latency", max_nodes=MAX_NODES):
+    if metric not in ("latency", "throughput"):
+        raise ValueError("Unknown metric: " + metric)
     summaries = {}
     if not records.is_dir():
         raise ValueError("Records directory not found: " + str(records))
@@ -50,7 +53,7 @@ def load_summaries(records):
         if any(next(records.glob("e2e_" + config + "_c100_*_summary.json"), None)
                for config in configs.values()):
             legacy_scenarios.add(scenario)
-    scenarios = sorted(set(folders) | legacy_scenarios)
+    scenarios = sorted(n for n in set(folders) | legacy_scenarios if n <= max_nodes)
     for scenario in scenarios:
         selected = {}
         folder = folders.get(scenario)
@@ -73,8 +76,13 @@ def load_summaries(records):
             data = json.loads(source.read_text(encoding="utf-8"))
             if data["baseline"] != METHODS[method] or data["concurrency"] != 100:
                 raise ValueError("Unexpected configuration in " + str(source))
-            for field in (["avg_end_to_end_latency_ms", "avg_l2_execution_latency_ms"]
-                          if method == "Proposed" else ["avg_end_to_end_latency_ms"]):
+            if metric == "throughput":
+                fields = ["committed_throughput_workflows_per_sec"]
+            elif method == "Proposed":
+                fields = ["avg_end_to_end_latency_ms", "avg_l2_execution_latency_ms"]
+            else:
+                fields = ["avg_end_to_end_latency_ms"]
+            for field in fields:
                 value = data[field]
                 if not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                     raise ValueError("Invalid {} in {}".format(field, source))
@@ -94,19 +102,44 @@ def marker(shape, x, y, color):
     return '<circle cx="{:.1f}" cy="{:.1f}" r="5" fill="{}"/>'.format(x, y, color)
 
 
-def draw(summaries):
+def draw(summaries, metric="latency"):
     scenarios = sorted({scenario for _, scenario in summaries})
-    series = [
-        ("SharPer", "SharPer", "avg_end_to_end_latency_ms", "#087f70", "circle", ""),
-        ("PBFT", "PBFT", "avg_end_to_end_latency_ms", "#c15c14", "square", ""),
-        ("Proposed - end-to-end", "Proposed", "avg_end_to_end_latency_ms", "#315eb5", "diamond", ""),
-        ("Proposed - L2 execution", "Proposed", "avg_l2_execution_latency_ms", "#8053a4", "triangle", "8 5"),
-    ]
+    if metric == "throughput":
+        field = "committed_throughput_workflows_per_sec"
+        series = [
+            ("SharPer", "SharPer", field, "#087f70", "circle", ""),
+            ("PBFT", "PBFT", field, "#c15c14", "square", ""),
+            ("Proposed", "Proposed", field, "#315eb5", "diamond", ""),
+        ]
+        title = "Committed throughput by node scenario"
+        subtitle = "Concurrency 100 - higher is better"
+        axis_label = "Throughput (workflows/s)"
+        description = "Line graph comparing committed workflow throughput for SharPer, PBFT and Proposed."
+    elif metric == "latency":
+        series = [
+            ("SharPer", "SharPer", "avg_end_to_end_latency_ms", "#087f70", "circle", ""),
+            ("PBFT", "PBFT", "avg_end_to_end_latency_ms", "#c15c14", "square", ""),
+            ("Proposed - end-to-end", "Proposed", "avg_end_to_end_latency_ms", "#315eb5", "diamond", ""),
+            ("Proposed - L2 execution", "Proposed", "avg_l2_execution_latency_ms", "#8053a4", "triangle", "8 5"),
+        ]
+        title = "Average latency by node scenario"
+        subtitle = "Concurrency 100 - lower is better"
+        axis_label = "Latency (ms)"
+        description = "Line graph comparing SharPer, PBFT, and proposed end-to-end and L2 execution latency by node scenario."
+    else:
+        raise ValueError("Unknown metric: " + metric)
     width, height = max(940, 300 + 200 * (len(scenarios) - 1)), 600
     left, right, top, bottom = 112, width - 60, 116, 452
     maximum = max(summaries[method, n][field] for _, method, field, *_ in series for n in scenarios)
-    step = max(100, math.ceil(maximum / 5 / 100) * 100)
-    ceiling = step * 5
+    if metric == "throughput":
+        raw_step = max(maximum / 6, 0.1)
+        magnitude = 10 ** math.floor(math.log10(raw_step))
+        step = next(v * magnitude for v in (1, 2, 2.5, 5, 10) if v * magnitude >= raw_step)
+        tick_count = max(1, math.ceil(maximum / step))
+    else:
+        step = max(100, math.ceil(maximum / 5 / 100) * 100)
+        tick_count = 5
+    ceiling = step * tick_count
     if len(scenarios) == 1:
         xs = [(left + right) / 2]
     else:
@@ -117,19 +150,21 @@ def draw(summaries):
         return bottom - value / ceiling * (bottom - top)
 
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 {} {}" role="img" aria-labelledby="title desc">'.format(width, height, width, height),
-           '<title id="title">Average benchmark latency by node scenario</title>',
-           '<desc id="desc">Line graph comparing SharPer, PBFT, and proposed end-to-end and L2 execution latency by node scenario.</desc>',
+           '<title id="title">{}</title>'.format(escape(title)),
+           '<desc id="desc">{}</desc>'.format(escape(description)),
            '<rect width="{}" height="{}" fill="#ffffff"/>'.format(width, height),
            '<g font-family="Arial, Helvetica, sans-serif" fill="#202b3c">']
 
     def label(x, yy, content, size=14, extra=""):
         svg.append('<text x="{}" y="{}" font-size="{}" {}>{}</text>'.format(round(x, 1), round(yy, 1), size, extra, escape(str(content))))
 
-    label(36, 42, "Average latency by node scenario", 27, 'font-weight="700"')
-    label(36, 69, "Concurrency 100 - lower is better", 15, 'fill="#58677a"')
-    label(left, 99, "Latency (ms)", 14, 'font-weight="600"')
-    for i in range(6):
-        value = i * step
+    label(36, 42, title, 27, 'font-weight="700"')
+    label(36, 69, subtitle, 15, 'fill="#58677a"')
+    label(left, 99, axis_label, 14, 'font-weight="600"')
+    for i in range(tick_count + 1):
+        value = round(i * step, 8)
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
         yy = y(value)
         svg.append('<path d="M {} {:.1f} H {}" stroke="#dce3eb" stroke-width="1"/>'.format(left, yy, right))
         label(left - 12, yy + 5, value, 13, 'text-anchor="end" fill="#58677a"')
